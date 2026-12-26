@@ -73,3 +73,11 @@ node tools/preview.mjs
 1. **待 GH 發布員單線執行**：建立 `peterkuo/collage-grid`、推送 `main`、啟用 Pages、驗證正式站 `v001` 與 `/collage-grid/` 統計、投遞 `directory-queue`（含 `Beta` 標記）。
 2. **轉正前待補**：補齊其餘 14 語系完整 UI 翻譯、iPhone / iPad Safari 與 Android Chrome 實機測試（含高畫素多圖匯入、HEIC 相容性、主畫面安裝與手動更新、離線單檔開啟）、並通過 5 角色黑盒假人驗貨（Persona QA）。
 3. **本機預覽服務**若於 4417 埠未啟動，執行 `node C:\projects\webApp\webapp-kit\tools\catalog.mjs` 後再 `--refresh`。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T11:46:24.062Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/collage-grid（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/collage-grid/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs collage-grid --sync --queue` 投遞至 `webApps` 待合批收錄。
