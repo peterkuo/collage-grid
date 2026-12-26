@@ -1,0 +1,3719 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Collage Grid — minimalist 2–9 photo grid maker with free spacing, corner radius, aspect ratio, background colors, and watermark-free high-res export. Runs 100% locally in your browser.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Collage Grid">
+  <meta property="og:description" content="Arrange 2–9 photos into clean, watermark-free grids with custom margins, spacing, corners, and instant high-res export. Private and offline-ready.">
+  <title>Collage Grid</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --stage: #eae6dd;
+  --surface: #fffef9;
+  --ink: #2c382f;
+  --ink-soft: #58635b;
+  --accent: #345747;
+  --accent-hover: #294639;
+  --accent-ink: #ffffff;
+  --line: #dfddd3;
+  --line-strong: #c8c5b9;
+  --danger-ink: #8a342a;
+  --radius: 12px;
+  --radius-sm: 9px;
+  --tap-min: 44px;
+  --top-gap: 10px;
+  font: 100%/1.45 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+body {
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+           max(12px, env(safe-area-inset-right, 0px))
+           max(10px, env(safe-area-inset-bottom, 0px))
+           max(12px, env(safe-area-inset-left, 0px));
+}
+
+.app-shell {
+  max-width: 1400px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - var(--top-gap) - 10px);
+  min-height: 0;
+}
+
+/* Header */
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex: 0 0 auto;
+  min-height: 46px;
+}
+.brand-group {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.app-title {
+  margin: 0;
+  font-size: clamp(1.05rem, 2.2vw, 1.25rem);
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+.ver-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  user-select: text;
+  white-space: nowrap;
+}
+.ver-wrap small { font-size: inherit; }
+.beta-tag { font-weight: 600; color: var(--accent); }
+.author-by { color: var(--ink-soft); }
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+/* Generic controls */
+button, select, input[type="color"] {
+  font: inherit;
+  color: inherit;
+  touch-action: manipulation;
+}
+button, select {
+  min-height: var(--tap-min);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  cursor: pointer;
+}
+button:hover:not(:disabled), select:hover:not(:disabled) {
+  border-color: var(--line-strong);
+}
+button:active:not(:disabled) {
+  filter: brightness(0.94);
+}
+button:disabled {
+  opacity: 0.46;
+  cursor: not-allowed;
+}
+:focus-visible {
+  outline: 2.5px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: 10rem;
+  padding: 6px 10px;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+.icon-btn {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 1rem;
+  background: var(--line);
+  border-color: transparent;
+  border-radius: 999px;
+}
+
+/* Main Desktop Studio Layout */
+.workspace {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 348px;
+  gap: 14px;
+}
+
+/* Canvas Stage */
+.stage-pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 8px;
+}
+.stage-frame {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 220px;
+  background: var(--stage);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#collageCanvas {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  border-radius: 4px;
+  box-shadow: 0 8px 28px rgba(32, 38, 34, 0.12);
+  cursor: grab;
+  touch-action: none;
+}
+#collageCanvas.dragging { cursor: grabbing; }
+#collageCanvas.transparent-bg {
+  background-image:
+    linear-gradient(45deg, #d7d3c8 25%, transparent 25%),
+    linear-gradient(-45deg, #d7d3c8 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #d7d3c8 75%),
+    linear-gradient(-45deg, transparent 75%, #d7d3c8 75%);
+  background-size: 18px 18px;
+  background-position: 0 0, 0 9px, 9px -9px, -9px 0;
+  background-color: #f3f1eb;
+}
+
+.drop-overlay {
+  position: absolute;
+  inset: 10px;
+  border: 2px dashed var(--accent);
+  border-radius: 12px;
+  background: rgba(245, 243, 236, 0.9);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--accent);
+  font-weight: 600;
+  pointer-events: none;
+}
+.swap-banner {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--ink);
+  color: var(--surface);
+  padding: 6px 8px 6px 14px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.18);
+  white-space: nowrap;
+}
+.mini-pill {
+  min-height: 32px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 0;
+  background: rgba(255,255,255,0.2);
+  color: var(--surface);
+  font-size: 0.82rem;
+}
+
+/* Cell Toolbar */
+.cell-toolbar {
+  flex: 0 0 auto;
+  min-height: 52px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 6px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.stage-hint {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+  text-align: center;
+  text-wrap: balance;
+}
+.cell-actions {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.cell-badge {
+  font-size: 0.82rem;
+  font-weight: 650;
+  color: var(--accent);
+  background: #e6ece7;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+.cell-btn-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.chip-btn {
+  min-height: 38px;
+  padding: 5px 11px;
+  font-size: 0.84rem;
+  font-weight: 500;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.chip-btn.icon-only {
+  min-width: 38px;
+  padding: 0;
+}
+.chip-btn[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.chip-btn.danger-soft {
+  color: var(--danger-ink);
+}
+.zoom-val {
+  min-width: 3.1em;
+  text-align: center;
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+}
+.mono-val {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Right Inspector Rail */
+.inspector {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.mobile-tabs {
+  display: none;
+}
+.inspector-scroll {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 11px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+.ctrl-section {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.ctrl-section + .ctrl-section {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.section-head h2 {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  color: var(--ink-soft);
+  text-transform: uppercase;
+}
+.count-pill {
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+.text-btn {
+  min-width: 44px;
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+/* Photos controls */
+.photo-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.tool-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 10px;
+  font-size: 0.88rem;
+  font-weight: 550;
+  background: var(--bg);
+}
+.filmstrip {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 1px 4px;
+  scrollbar-width: thin;
+}
+.slot-thumb {
+  position: relative;
+  flex: 0 0 54px;
+  width: 54px;
+  height: 54px;
+  padding: 0;
+  min-height: 54px;
+  border-radius: 8px;
+  border: 2px solid transparent;
+  overflow: hidden;
+  background: var(--stage);
+}
+.slot-thumb canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.slot-thumb.selected {
+  border-color: var(--accent);
+}
+.slot-thumb.swap-source {
+  border-color: #b46a34;
+}
+.slot-num {
+  position: absolute;
+  bottom: 2px;
+  inset-inline-start: 3px;
+  font-size: 0.65rem;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: rgba(28, 34, 30, 0.72);
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+.sample-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.inline-label {
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  margin-inline-end: auto;
+}
+.compact-select {
+  min-height: 38px;
+  padding: 4px 8px;
+  font-size: 0.86rem;
+  background: var(--bg);
+}
+
+/* Ratio & Layout Grid */
+.ratio-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.ratio-btn {
+  min-height: 38px;
+  padding: 4px 2px;
+  font-size: 0.82rem;
+  font-weight: 550;
+  background: var(--bg);
+  font-variant-numeric: tabular-nums;
+}
+.ratio-btn[aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--surface);
+}
+.layout-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.layout-btn {
+  min-height: 44px;
+  padding: 5px;
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.layout-btn svg {
+  width: 100%;
+  height: 30px;
+  display: block;
+}
+.layout-btn rect {
+  fill: #cfcdc2;
+  transition: fill 0.12s ease;
+}
+.layout-btn[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: #e6ece7;
+}
+.layout-btn[aria-pressed="true"] rect {
+  fill: var(--accent);
+}
+
+/* Sliders */
+.slider-row {
+  display: grid;
+  grid-template-columns: 64px 1fr 34px;
+  align-items: center;
+  gap: 10px;
+}
+.slider-row label, .sub-label {
+  font-size: 0.86rem;
+  color: var(--ink);
+}
+.slider-row input[type="range"] {
+  width: 100%;
+  min-height: 36px;
+  accent-color: var(--accent);
+  cursor: pointer;
+  margin: 0;
+}
+.slider-row output {
+  text-align: end;
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+}
+
+/* Background swatches */
+.bg-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 2px;
+}
+.swatch-strip {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 6px;
+}
+.swatch-btn {
+  min-height: 34px;
+  min-width: 0;
+  padding: 0;
+  border-radius: 999px;
+  border: 2px solid var(--line-strong);
+  position: relative;
+}
+.swatch-btn[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+}
+.bg-extras {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.color-pick-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 3px 10px 3px 5px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+.color-pick-btn input[type="color"] {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* Export options & dock */
+.export-opts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding-top: 4px;
+}
+.opt-pair {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.opt-pair label {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+.export-dock {
+  flex: 0 0 auto;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  padding: 10px 14px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px;
+}
+.secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 14px;
+  min-height: 48px;
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  font-weight: 550;
+  font-size: 0.92rem;
+}
+.primary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  min-height: 48px;
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  color: var(--accent-ink);
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.primary-btn:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+.export-dims {
+  font-size: 0.76rem;
+  font-weight: 450;
+  opacity: 0.86;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Error recovery banner */
+.error-banner {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: #fdf2f0;
+  border: 1px solid #d9b2ac;
+  color: var(--danger-ink);
+  font-size: 0.88rem;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+}
+
+/* Help dialog */
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: rgba(38, 45, 41, 0.34); }
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.dialog-head h2 { margin: 0; font-size: 1.15rem; }
+.help-body p {
+  margin: 0 0 10px;
+  font-size: 0.93rem;
+  line-height: 1.55;
+}
+dialog h3 { margin: 14px 0 4px; font-size: 0.96rem; }
+dialog p { margin-top: 4px; font-size: 0.92rem; }
+#offline {
+  display: block;
+  margin-top: 14px;
+  padding: 12px;
+  min-height: 46px;
+  text-align: center;
+  text-decoration: none;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--ink);
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+#update[hidden] { display: none; }
+#update {
+  margin-top: 8px;
+  padding: 10px 14px;
+  background: var(--bg);
+  width: 100%;
+  font-weight: 550;
+}
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.9rem; }
+#versions { margin-block: 14px; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer; color: var(--accent); }
+#versions[open] { padding-bottom: 10px; }
+.current-version { font-weight: 600; font-size: 0.9rem; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.82rem; color: var(--ink-soft); }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; }
+#pastVersions a, #allVersions {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; padding: 8px 12px; border-radius: 10px;
+  background: var(--bg); border: 1px solid var(--line); color: inherit; text-decoration: none;
+}
+#allVersions { width: 100%; margin-top: 6px; }
+dialog footer {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 12px;
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+}
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.footer-links a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent);
+}
+dialog pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
+
+/* Top-Layer Toast (R098) */
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.9rem;
+  max-width: min(92vw, 26rem);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.22);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+#toast:popover-open, #toast.show {
+  opacity: 1;
+}
+#toast.interactive {
+  pointer-events: auto;
+}
+.toast-undo {
+  min-height: 32px;
+  padding: 3px 11px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.22);
+  color: var(--surface);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+/* Mobile & Tablet Responsive Layout */
+@media (max-width: 860px) {
+  :root { --top-gap: 14px; }
+  .app-shell {
+    height: auto;
+    min-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - var(--top-gap) - 10px);
+    gap: 8px;
+  }
+  .brand-group {
+    flex-direction: column;
+    gap: 1px;
+  }
+  .app-title {
+    font-size: 1.05rem;
+  }
+  .workspace {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding-bottom: 72px;
+  }
+  .stage-frame {
+    flex: 0 0 auto;
+    height: clamp(230px, 38dvh, 360px);
+    min-height: 220px;
+    padding: 10px;
+  }
+  .cell-toolbar {
+    padding: 6px 8px;
+    min-height: 44px;
+  }
+  .chip-btn {
+    min-height: 40px;
+    padding: 4px 9px;
+    font-size: 0.82rem;
+  }
+  .chip-btn.icon-only {
+    min-width: 40px;
+  }
+  .inspector {
+    overflow: visible;
+  }
+  .mobile-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    padding: 6px;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg);
+  }
+  .tab-btn {
+    min-height: 44px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    font-size: 0.9rem;
+    font-weight: 550;
+    color: var(--ink-soft);
+  }
+  .tab-btn.active {
+    background: var(--surface);
+    color: var(--accent);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+  .inspector-scroll {
+    overflow: visible;
+    padding: 12px;
+    gap: 0;
+  }
+  .ctrl-section {
+    display: none;
+  }
+  .ctrl-section.active {
+    display: flex;
+  }
+  .ctrl-section + .ctrl-section {
+    padding-top: 0;
+    border-top: 0;
+  }
+  .export-dock {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 20;
+    padding: 8px max(12px, env(safe-area-inset-right, 0px)) max(10px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
+    box-shadow: 0 -4px 18px rgba(32, 38, 34, 0.08);
+  }
+  .export-dock button {
+    min-height: 48px;
+  }
+  .layout-btn {
+    min-height: 48px;
+  }
+  .ratio-btn {
+    min-height: 44px;
+  }
+  .text-btn {
+    min-height: 44px;
+  }
+  .swatch-btn {
+    min-height: 36px;
+  }
+  #toast {
+    inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 74px) 50%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <div id="appShell" class="app-shell">
+    <header class="app-header">
+      <div class="brand-group">
+        <h1 class="app-title" data-text="appTitle">Collage Grid</h1>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag" data-text="betaTag">· Beta</small>
+          <small class="author-by">by TaiOne</small>
+        </span>
+      </div>
+      <div class="header-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" class="icon-btn" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="stage-pane" aria-label="Canvas preview">
+        <div id="stageFrame" class="stage-frame">
+          <canvas id="collageCanvas" width="1200" height="1200" aria-label="Collage preview"></canvas>
+          <div id="dropOverlay" class="drop-overlay" hidden>
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 16V4m0 0-4 4m4-4 4 4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+            </svg>
+            <span data-text="dropHint">Drop photos to add</span>
+          </div>
+          <div id="swapBanner" class="swap-banner" hidden>
+            <span data-text="swapPrompt">Tap another photo to swap</span>
+            <button id="swapCancel" type="button" class="mini-pill" data-text="cancel">Cancel</button>
+          </div>
+        </div>
+
+        <div id="cellToolbar" class="cell-toolbar" aria-live="polite">
+          <p id="stageHint" class="stage-hint" data-text="stageHint">Tap a photo to adjust. Drag to reframe. Drop files anywhere.</p>
+          <div id="cellActions" class="cell-actions" hidden>
+            <span id="cellBadge" class="cell-badge" dir="ltr">1 / 4</span>
+            <div class="cell-btn-group">
+              <button id="cellReplace" type="button" class="chip-btn" data-text="replace" aria-label="Replace photo">Replace</button>
+              <button id="cellSwap" type="button" class="chip-btn" data-text="swap" aria-label="Swap photo">Swap</button>
+              <button id="cellRotate" type="button" class="chip-btn icon-only" aria-label="Rotate 90°" title="Rotate 90°">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+              </button>
+              <button id="cellFlip" type="button" class="chip-btn icon-only" aria-label="Flip horizontal" title="Flip horizontal">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18"/><path d="m8 7-5 5 5 5V7z"/><path d="m16 7 5 5-5 5V7z"/></svg>
+              </button>
+              <button id="cellZoomOut" type="button" class="chip-btn icon-only" aria-label="Zoom out">−</button>
+              <span id="cellZoomVal" class="mono-val zoom-val" dir="ltr">1.0×</span>
+              <button id="cellZoomIn" type="button" class="chip-btn icon-only" aria-label="Zoom in">+</button>
+              <button id="cellReset" type="button" class="chip-btn" data-text="fitReset">Fit</button>
+              <button id="cellRemove" type="button" class="chip-btn danger-soft" data-text="remove" aria-label="Remove photo">Remove</button>
+              <button id="cellDone" type="button" class="chip-btn" data-text="done">Done</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="inspector" aria-label="Collage controls">
+        <div class="mobile-tabs" role="tablist" aria-label="Control sections">
+          <button id="tabLayout" type="button" class="tab-btn active" role="tab" aria-selected="true" aria-controls="panelLayout" data-text="tabLayout">Layout</button>
+          <button id="tabStyle" type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panelStyle" data-text="tabStyle">Style</button>
+          <button id="tabPhotos" type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panelPhotos" data-text="tabPhotos">Photos</button>
+        </div>
+
+        <div class="inspector-scroll">
+          <!-- Photos Section -->
+          <section id="panelPhotos" class="ctrl-section" data-tab="photos" aria-labelledby="headingPhotos">
+            <div class="section-head">
+              <h2 id="headingPhotos" data-text="photosHeading">Photos</h2>
+              <span id="photoCount" class="mono-val count-pill" dir="ltr">4 / 9</span>
+            </div>
+            <div class="photo-actions">
+              <button id="addPhotosBtn" type="button" class="tool-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                <span data-text="addPhotos">Add photos</span>
+              </button>
+              <button id="shuffleBtn" type="button" class="tool-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+                <span data-text="shuffle">Shuffle</span>
+              </button>
+            </div>
+            <div id="filmstrip" class="filmstrip" aria-label="Photo slots"></div>
+            <div class="sample-row">
+              <label for="sampleCount" class="inline-label" data-text="trySamples">Samples</label>
+              <select id="sampleCount" class="compact-select" aria-label="Sample photo count">
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4" selected>4</option>
+                <option value="5">5</option>
+                <option value="6">6</option>
+                <option value="7">7</option>
+                <option value="8">8</option>
+                <option value="9">9</option>
+              </select>
+              <button id="loadSamplesBtn" type="button" class="chip-btn" data-text="loadSamples">Load</button>
+              <button id="undoBtn" type="button" class="chip-btn" data-text="undo" disabled>Undo</button>
+            </div>
+            <input id="photoInput" type="file" accept="image/*" multiple hidden>
+            <input id="replaceInput" type="file" accept="image/*" hidden>
+          </section>
+
+          <!-- Layout Section -->
+          <section id="panelLayout" class="ctrl-section active" data-tab="layout" aria-labelledby="headingLayout">
+            <div class="section-head">
+              <h2 id="headingLayout" data-text="layoutHeading">Grid &amp; Ratio</h2>
+            </div>
+            <div id="ratioStrip" class="ratio-strip" role="group" aria-label="Aspect ratio"></div>
+            <div id="layoutGrid" class="layout-grid" role="group" aria-label="Grid layouts"></div>
+          </section>
+
+          <!-- Style Section -->
+          <section id="panelStyle" class="ctrl-section" data-tab="style" aria-labelledby="headingStyle">
+            <div class="section-head">
+              <h2 id="headingStyle" data-text="styleHeading">Spacing &amp; Frame</h2>
+              <button id="styleResetBtn" type="button" class="text-btn" data-text="resetStyle">Reset</button>
+            </div>
+
+            <div class="slider-row">
+              <label for="gapSlider" data-text="gapLabel">Gap</label>
+              <input id="gapSlider" type="range" min="0" max="64" step="1" value="16">
+              <output id="gapVal" class="mono-val" dir="ltr" for="gapSlider">16</output>
+            </div>
+            <div class="slider-row">
+              <label for="marginSlider" data-text="marginLabel">Margin</label>
+              <input id="marginSlider" type="range" min="0" max="96" step="1" value="24">
+              <output id="marginVal" class="mono-val" dir="ltr" for="marginSlider">24</output>
+            </div>
+            <div class="slider-row">
+              <label for="radiusSlider" data-text="radiusLabel">Corners</label>
+              <input id="radiusSlider" type="range" min="0" max="64" step="1" value="14">
+              <output id="radiusVal" class="mono-val" dir="ltr" for="radiusSlider">14</output>
+            </div>
+
+            <div class="bg-block">
+              <span class="sub-label" data-text="bgLabel">Background</span>
+              <div id="swatchStrip" class="swatch-strip" role="group" aria-label="Background color"></div>
+              <div class="bg-extras">
+                <label class="color-pick-btn" for="bgPicker">
+                  <input id="bgPicker" type="color" value="#f5f3ec" aria-label="Custom background color">
+                  <span data-text="customColor">Custom</span>
+                </label>
+                <button id="bgTransparent" type="button" class="chip-btn" aria-pressed="false" data-text="transparent">Transparent</button>
+                <button id="shadowToggle" type="button" class="chip-btn" aria-pressed="false" data-text="softShadow">Shadow</button>
+              </div>
+            </div>
+
+            <div class="export-opts">
+              <div class="opt-pair">
+                <label for="exportFormat" data-text="formatLabel">Format</label>
+                <select id="exportFormat" class="compact-select">
+                  <option value="image/png">PNG</option>
+                  <option value="image/jpeg">JPEG</option>
+                  <option value="image/webp">WebP</option>
+                </select>
+              </div>
+              <div class="opt-pair">
+                <label for="exportScale" data-text="resolutionLabel">Size</label>
+                <select id="exportScale" class="compact-select">
+                  <option value="1200">1× (1200px)</option>
+                  <option value="2400" selected>2× (2400px)</option>
+                  <option value="3600">3× (3600px)</option>
+                </select>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <footer class="export-dock">
+          <button id="shareBtn" type="button" class="secondary-btn" aria-label="Share collage">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+            <span data-text="share">Share</span>
+          </button>
+          <button id="exportBtn" type="button" class="primary-btn">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span data-text="exportBtn">Export</span>
+            <small id="exportDims" class="export-dims" dir="ltr">2400×2400</small>
+          </button>
+        </footer>
+      </aside>
+    </main>
+  </div>
+
+  <div id="errorBanner" class="error-banner" hidden role="alert">
+    <span id="errorText" data-text="errorFallback">Something went wrong. Your browser stayed safe.</span>
+    <button id="errorReload" type="button" class="chip-btn" data-text="resetAll">Reset</button>
+  </div>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" class="icon-btn" aria-label="Close">×</button>
+    </form>
+
+    <div class="help-body">
+      <p data-text="helpOverview"></p>
+      <p data-text="helpEdit"></p>
+      <p data-text="helpPrivacy"></p>
+      <p data-text="helpShortcuts"></p>
+    </div>
+
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="otherApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="otherApps">Explore more apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=collage-grid&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastUndo" type="button" class="toast-undo" data-text="undo" hidden>Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "clear": "Clear",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online."
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "feedback": "回報問題／建議／敲碗",
+    "clear": "清除",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "feedback": "反馈问题／建议／许愿",
+    "clear": "清除",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。"
+  },
+  "ja": {
+    "name": "日本語",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "feedback": "不具合報告・ご提案・リクエスト",
+    "clear": "クリア",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。"
+  },
+  "ko": {
+    "name": "한국어",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청",
+    "clear": "초기화",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요."
+  },
+  "es": {
+    "name": "Español",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "feedback": "Reportar problema / sugerencia / idea",
+    "clear": "Borrar",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo."
+  },
+  "pt": {
+    "name": "Português",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "feedback": "Relatar problema / sugestão / ideia",
+    "clear": "Limpar",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente."
+  },
+  "fr": {
+    "name": "Français",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "feedback": "Signaler un bug / suggestion / idée",
+    "clear": "Effacer",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez."
+  },
+  "de": {
+    "name": "Deutsch",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "feedback": "Problem melden / Vorschlag / Wunsch",
+    "clear": "Löschen",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut."
+  },
+  "it": {
+    "name": "Italiano",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "feedback": "Segnala problema / suggerimento / idea",
+    "clear": "Azzera",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova."
+  },
+  "ru": {
+    "name": "Русский",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
+    "download": "Скачать HTML для работы офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
+    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "feedback": "Сообщить о проблеме / идея / пожелание",
+    "clear": "Сброс",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Новая версия будет доступна при следующем запуске.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку."
+  },
+  "tr": {
+    "name": "Türkçe",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
+    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
+    "download": "Çevrimdışı HTML dosyasını indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "feedback": "Sorun bildir / öneri / yeni uygulama isteği",
+    "clear": "Sıfırla",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin."
+  },
+  "ar": {
+    "name": "العربية",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة",
+    "close": "إغلاق",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية",
+    "clear": "مسح",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا."
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध",
+    "clear": "रीसेट",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
+    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
+    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ",
+    "clear": "মুছুন",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
+    "download": "Unduh HTML untuk penggunaan offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "feedback": "Laporkan masalah / saran / ide aplikasi",
+    "clear": "Hapus",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi."
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn",
+    "close": "Đóng",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng",
+    "clear": "Xóa",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại."
+  },
+  "th": {
+    "name": "ไทย",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่",
+    "clear": "ล้าง",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
+  }
+};
+
+const appMessages = {
+  en: {
+    appTitle: 'Collage Grid',
+    betaTag: '· Beta',
+    dropHint: 'Drop photos to add',
+    swapPrompt: 'Tap another photo to swap',
+    cancel: 'Cancel',
+    stageHint: 'Tap a photo to adjust. Drag to reframe. Drop files anywhere.',
+    replace: 'Replace',
+    swap: 'Swap',
+    fitReset: 'Fit',
+    remove: 'Remove',
+    done: 'Done',
+    tabLayout: 'Layout',
+    tabStyle: 'Style',
+    tabPhotos: 'Photos',
+    photosHeading: 'Photos',
+    addPhotos: 'Add photos',
+    shuffle: 'Shuffle',
+    trySamples: 'Samples',
+    loadSamples: 'Load',
+    undo: 'Undo',
+    layoutHeading: 'Grid & Ratio',
+    styleHeading: 'Spacing & Frame',
+    resetStyle: 'Reset',
+    gapLabel: 'Gap',
+    marginLabel: 'Margin',
+    radiusLabel: 'Corners',
+    bgLabel: 'Background',
+    customColor: 'Custom',
+    transparent: 'Transparent',
+    softShadow: 'Shadow',
+    formatLabel: 'Format',
+    resolutionLabel: 'Size',
+    share: 'Share',
+    exportBtn: 'Export',
+    otherApps: 'Explore more apps by TaiOne ↗',
+    errorFallback: 'Something went wrong. Your browser stayed safe.',
+    resetAll: 'Reset',
+    helpOverview: 'Arrange 2–9 photos into clean, watermark-free grids. Pick an aspect ratio, adjust gap, margin, rounded corners, and background color, then export a high-resolution image in one tap.',
+    helpEdit: 'Tap any photo on the canvas to zoom, pan, rotate, flip, replace, swap, or remove it. Drag image files straight onto the canvas to load them quickly.',
+    helpPrivacy: 'All photo processing stays 100% on your device. Nothing is uploaded to any server. Large photos are safely resized in memory for smooth mobile performance.',
+    helpShortcuts: 'Shortcuts: Ctrl/⌘+Z undo, Ctrl/⌘+E export image, Ctrl/⌘+S download offline HTML, arrow keys nudge the selected photo, Esc deselects or closes dialogs.',
+    toastExported: 'Exported {w}×{h} {fmt}',
+    toastExportFailed: 'Export failed. Try 2× or PNG.',
+    toastAdded: 'Added {n} photo(s).',
+    toastReplaced: 'Photo replaced.',
+    toastRemoved: 'Photo removed.',
+    toastSwapped: 'Photos swapped.',
+    toastShuffled: 'Layout shuffled.',
+    toastUndone: 'Undone.',
+    toastLimit: 'Up to 9 photos per collage.',
+    toastMinPhotos: 'Keep at least 2 photos in the grid.',
+    toastUnsupported: 'Could not read that image file.',
+    toastStyleReset: 'Spacing & frame reset.',
+    toastSampleLoaded: 'Loaded {n} sample photos.',
+    toastCopiedShare: 'Share summary & layout link copied.',
+    toastShareText: 'Collage Grid ({n} photos · {ratio}) — watermark-free layout:',
+    toastPngAuto: 'Switched to PNG to keep transparency.',
+    toastDropOneHint: 'Replaced selected photo. Add more anytime.'
+  },
+  'zh-TW': {
+    appTitle: '相片拼圖',
+    betaTag: '· Beta',
+    dropHint: '放開即可加入照片',
+    swapPrompt: '點選另一張照片以交換位置',
+    cancel: '取消',
+    stageHint: '點擊照片可調整構圖或替換，拖曳移動畫面，支援拖放匯入。',
+    replace: '替換',
+    swap: '交換',
+    fitReset: '重設框位',
+    remove: '移除',
+    done: '完成',
+    tabLayout: '版型',
+    tabStyle: '樣式',
+    tabPhotos: '照片',
+    photosHeading: '照片',
+    addPhotos: '加入照片',
+    shuffle: '隨機洗牌',
+    trySamples: '範例',
+    loadSamples: '載入',
+    undo: '復原',
+    layoutHeading: '網格與比例',
+    styleHeading: '留白與圓角',
+    resetStyle: '重設',
+    gapLabel: '內距',
+    marginLabel: '留白',
+    radiusLabel: '圓角',
+    bgLabel: '背景色',
+    customColor: '自訂',
+    transparent: '透明',
+    softShadow: '柔陰影',
+    formatLabel: '格式',
+    resolutionLabel: '尺寸',
+    share: '分享',
+    exportBtn: '匯出圖片',
+    otherApps: '查看 TaiOne 的其他應用程式 ↗',
+    errorFallback: '發生未預期的錯誤，畫面已安全保留。',
+    resetAll: '重設',
+    helpOverview: '免費無廣告、零浮水印的 2–9 張相片拼圖工具。自由調整比例、內距、外留白、圓角與背景色，一鍵匯出高畫質圖片。',
+    helpEdit: '點擊畫布上任一張照片，即可縮放、拖曳構圖、旋轉 90°、左右翻轉、替換、交換位置或移除；也可直接拖曳圖片檔進入畫布。',
+    helpPrivacy: '所有照片皆 100% 在你的裝置本機處理，絕不上傳至任何伺服器。匯入高畫素照片時會自動安全降採樣，避免手機瀏覽器記憶體過載。',
+    helpShortcuts: '快捷鍵：Ctrl/⌘+Z 復原、Ctrl/⌘+E 匯出圖片、Ctrl/⌘+S 下載離線 HTML、方向鍵微調構圖、Esc 取消選取或關閉視窗。',
+    toastExported: '已匯出 {w}×{h} {fmt}',
+    toastExportFailed: '匯出失敗，請改試 2× 或 PNG 格式。',
+    toastAdded: '已加入 {n} 張照片。',
+    toastReplaced: '已替換照片。',
+    toastRemoved: '已移除照片。',
+    toastSwapped: '已交換照片位置。',
+    toastShuffled: '已隨機重排照片。',
+    toastUndone: '已復原上一步。',
+    toastLimit: '每張拼圖最多支援 9 張照片。',
+    toastMinPhotos: '網格最少需保留 2 張照片。',
+    toastUnsupported: '無法讀取此圖片檔案。',
+    toastStyleReset: '已重設留白與圓角樣式。',
+    toastSampleLoaded: '已載入 {n} 張範例照片。',
+    toastCopiedShare: '已複製版型分享摘要與連結。',
+    toastShareText: '極簡相片拼圖（{n} 張 · {ratio}）— 無浮水印版型：',
+    toastPngAuto: '已自動切換為 PNG 以保留透明背景。',
+    toastDropOneHint: '已替換選取照片，隨時可再加入更多。'
+  },
+  de: {
+    appTitle: 'Fotocollage',
+    tabLayout: 'Raster',
+    tabStyle: 'Abstand',
+    tabPhotos: 'Fotos',
+    photosHeading: 'Fotos verwalten',
+    addPhotos: 'Fotos wählen',
+    shuffle: 'Mischen',
+    trySamples: 'Beispiele',
+    loadSamples: 'Laden',
+    undo: 'Rückgängig',
+    layoutHeading: 'Raster & Format',
+    styleHeading: 'Rahmen & Abstände',
+    resetStyle: 'Zurücksetzen',
+    gapLabel: 'Abstand',
+    marginLabel: 'Rand',
+    radiusLabel: 'Ecken',
+    bgLabel: 'Hintergrundfarbe',
+    customColor: 'Eigene',
+    transparent: 'Transparent',
+    softShadow: 'Schatten',
+    formatLabel: 'Dateityp',
+    resolutionLabel: 'Größe',
+    share: 'Teilen',
+    exportBtn: 'Exportieren',
+    otherApps: 'Weitere Apps von TaiOne ansehen ↗'
+  },
+  ar: {
+    appTitle: 'تجميع الصور',
+    tabLayout: 'الشبكة',
+    tabStyle: 'التنسيق',
+    tabPhotos: 'الصور',
+    photosHeading: 'إدارة الصور',
+    addPhotos: 'إضافة صور',
+    shuffle: 'تبديل عشوائي',
+    trySamples: 'نماذج',
+    loadSamples: 'تحميل',
+    undo: 'تراجع',
+    layoutHeading: 'الشبكة والنسبة',
+    styleHeading: 'المسافات والإطار',
+    resetStyle: 'إعادة ضبط',
+    gapLabel: 'الفاصل',
+    marginLabel: 'الهامش',
+    radiusLabel: 'الزوايا',
+    bgLabel: 'لون الخلفية',
+    customColor: 'مخصص',
+    transparent: 'شفاف',
+    softShadow: 'ظل',
+    formatLabel: 'الصيغة',
+    resolutionLabel: 'الحجم',
+    share: 'مشاركة',
+    exportBtn: 'تصدير',
+    otherApps: 'اكتشف تطبيقات TaiOne الأخرى ↗'
+  }
+};
+
+const appTitleByLocale = {
+  'zh-CN': '照片拼图', ja: '写真コラージュ', ko: '사진 콜라주', es: 'Collage de Fotos',
+  pt: 'Colagem de Fotos', fr: 'Collage Photo', it: 'Collage Foto', ru: 'Фотоколлаж',
+  tr: 'Fotoğraf Kolajı', hi: 'फ़ोटो कोलाज', bn: 'ফটো কোলাজ', id: 'Kolase Foto',
+  vi: 'Ghép Ảnh', th: 'รวมรูปภาพ'
+};
+
+for (const [code, t] of Object.entries(messages)) {
+  Object.assign(t, appMessages.en, appMessages[code] || {});
+  if (appTitleByLocale[code]) t.appTitle = appTitleByLocale[code];
+}
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Pure geometric layout definitions for 2-9 photos.
+// Every layout tiles [0, 1] x [0, 1] seamlessly with no overlaps or gaps,
+// so solveLayoutRects() produces exact pixel-uniform inner gaps and outer margins.
+(function (root) {
+  const c = (x, y, w, h) => ({ x, y, w, h });
+  const row = (y, h, cols) => {
+    let x = 0;
+    const sum = cols.reduce((a, b) => a + b, 0);
+    return cols.map((weight, i) => {
+      const w = i === cols.length - 1 ? 1 - x : weight / sum;
+      const cell = c(x, y, w, h);
+      x += w;
+      return cell;
+    });
+  };
+  const col = (x, w, rows) => {
+    let y = 0;
+    const sum = rows.reduce((a, b) => a + b, 0);
+    return rows.map((weight, i) => {
+      const h = i === rows.length - 1 ? 1 - y : weight / sum;
+      const cell = c(x, y, w, h);
+      y += h;
+      return cell;
+    });
+  };
+  const rows = (weights, perRow) => {
+    const out = [];
+    let y = 0;
+    const sum = weights.reduce((a, b) => a + b, 0);
+    weights.forEach((weight, i) => {
+      const h = i === weights.length - 1 ? 1 - y : weight / sum;
+      const cols = Array.isArray(perRow[i]) ? perRow[i] : Array(perRow[i]).fill(1);
+      out.push(...row(y, h, cols));
+      y += h;
+    });
+    return out;
+  };
+  const cols = (weights, perCol) => {
+    const out = [];
+    let x = 0;
+    const sum = weights.reduce((a, b) => a + b, 0);
+    weights.forEach((weight, i) => {
+      const w = i === weights.length - 1 ? 1 - x : weight / sum;
+      const rs = Array.isArray(perCol[i]) ? perCol[i] : Array(perCol[i]).fill(1);
+      out.push(...col(x, w, rs));
+      x += w;
+    });
+    return out;
+  };
+
+  const LAYOUTS = {
+    2: [
+      { id: 'l2-split-v', cells: cols([1, 1], [1, 1]) },
+      { id: 'l2-split-h', cells: rows([1, 1], [1, 1]) },
+      { id: 'l2-hero-l', cells: cols([0.62, 0.38], [1, 1]) },
+      { id: 'l2-hero-r', cells: cols([0.38, 0.62], [1, 1]) },
+      { id: 'l2-hero-t', cells: rows([0.62, 0.38], [1, 1]) },
+      { id: 'l2-hero-b', cells: rows([0.38, 0.62], [1, 1]) }
+    ],
+    3: [
+      { id: 'l3-hero-l', cells: cols([0.58, 0.42], [1, 2]) },
+      { id: 'l3-hero-r', cells: cols([0.42, 0.58], [2, 1]) },
+      { id: 'l3-hero-t', cells: rows([0.58, 0.42], [1, 2]) },
+      { id: 'l3-hero-b', cells: rows([0.42, 0.58], [2, 1]) },
+      { id: 'l3-cols', cells: cols([1, 1, 1], [1, 1, 1]) },
+      { id: 'l3-rows', cells: rows([1, 1, 1], [1, 1, 1]) },
+      { id: 'l3-center', cells: cols([0.25, 0.5, 0.25], [1, 1, 1]) }
+    ],
+    4: [
+      { id: 'l4-grid', cells: rows([1, 1], [2, 2]) },
+      { id: 'l4-hero-l', cells: cols([0.62, 0.38], [1, 3]) },
+      { id: 'l4-hero-t', cells: rows([0.6, 0.4], [1, 3]) },
+      { id: 'l4-hero-b', cells: rows([0.4, 0.6], [3, 1]) },
+      { id: 'l4-bento-a', cells: cols([1, 1], [[0.62, 0.38], [0.38, 0.62]]) },
+      { id: 'l4-bento-b', cells: rows([1, 1], [[0.64, 0.36], [0.36, 0.64]]) },
+      { id: 'l4-cols', cells: cols([1, 1, 1, 1], [1, 1, 1, 1]) },
+      { id: 'l4-rows', cells: rows([1, 1, 1, 1], [1, 1, 1, 1]) }
+    ],
+    5: [
+      { id: 'l5-2-3', cells: rows([0.56, 0.44], [2, 3]) },
+      { id: 'l5-3-2', cells: rows([0.44, 0.56], [3, 2]) },
+      { id: 'l5-hero-l', cells: [c(0, 0, 0.5, 1), c(0.5, 0, 0.25, 0.5), c(0.75, 0, 0.25, 0.5), c(0.5, 0.5, 0.25, 0.5), c(0.75, 0.5, 0.25, 0.5)] },
+      { id: 'l5-hero-t', cells: rows([0.58, 0.42], [1, 4]) },
+      { id: 'l5-strip-r', cells: cols([0.68, 0.32], [1, 4]) },
+      { id: 'l5-mag', cells: rows([0.38, 0.28, 0.34], [[0.6, 0.4], 1, [0.4, 0.6]]) }
+    ],
+    6: [
+      { id: 'l6-3x2', cells: rows([1, 1], [3, 3]) },
+      { id: 'l6-2x3', cells: rows([1, 1, 1], [2, 2, 2]) },
+      { id: 'l6-hero-tl', cells: [c(0, 0, 2 / 3, 2 / 3), c(2 / 3, 0, 1 / 3, 1 / 3), c(2 / 3, 1 / 3, 1 / 3, 1 / 3), c(0, 2 / 3, 1 / 3, 1 / 3), c(1 / 3, 2 / 3, 1 / 3, 1 / 3), c(2 / 3, 2 / 3, 1 / 3, 1 / 3)] },
+      { id: 'l6-2-4', cells: rows([0.55, 0.45], [2, 4]) },
+      { id: 'l6-bento', cells: rows([1, 1, 1], [[0.62, 0.38], [0.38, 0.62], [0.55, 0.45]]) },
+      { id: 'l6-sides', cells: cols([0.3, 0.4, 0.3], [2, 2, 2]) }
+    ],
+    7: [
+      { id: 'l7-3-4', cells: rows([0.52, 0.48], [3, 4]) },
+      { id: 'l7-4-3', cells: rows([0.48, 0.52], [4, 3]) },
+      { id: 'l7-2-3-2', cells: rows([1, 1, 1], [2, 3, 2]) },
+      { id: 'l7-hero-t', cells: rows([0.44, 0.28, 0.28], [1, 3, 3]) },
+      { id: 'l7-center', cells: cols([0.28, 0.44, 0.28], [3, 1, 3]) },
+      { id: 'l7-mag', cells: [c(0, 0, 0.5, 0.5), c(0.5, 0, 0.25, 0.5), c(0.75, 0, 0.25, 0.5), c(0, 0.5, 0.25, 0.5), c(0.25, 0.5, 0.25, 0.5), c(0.5, 0.5, 0.25, 0.5), c(0.75, 0.5, 0.25, 0.5)] }
+    ],
+    8: [
+      { id: 'l8-4x2', cells: rows([1, 1], [4, 4]) },
+      { id: 'l8-2x4', cells: rows([1, 1, 1, 1], [2, 2, 2, 2]) },
+      { id: 'l8-3-2-3', cells: rows([0.3, 0.4, 0.3], [3, 2, 3]) },
+      { id: 'l8-2-3-3', cells: rows([0.4, 0.3, 0.3], [2, 3, 3]) },
+      { id: 'l8-3-3-2', cells: rows([0.3, 0.3, 0.4], [3, 3, 2]) },
+      { id: 'l8-hero-tl', cells: [c(0, 0, 0.5, 0.5), c(0.5, 0, 0.25, 0.25), c(0.75, 0, 0.25, 0.25), c(0.5, 0.25, 0.25, 0.25), c(0.75, 0.25, 0.25, 0.25), c(0, 0.5, 1 / 3, 0.5), c(1 / 3, 0.5, 1 / 3, 0.5), c(2 / 3, 0.5, 1 / 3, 0.5)] }
+    ],
+    9: [
+      { id: 'l9-3x3', cells: rows([1, 1, 1], [3, 3, 3]) },
+      { id: 'l9-2-3-4', cells: rows([0.38, 0.33, 0.29], [2, 3, 4]) },
+      { id: 'l9-4-3-2', cells: rows([0.29, 0.33, 0.38], [4, 3, 2]) },
+      { id: 'l9-stagger', cells: rows([1, 1, 1], [[0.45, 0.3, 0.25], [0.25, 0.5, 0.25], [0.3, 0.25, 0.45]]) },
+      { id: 'l9-hero-l', cells: [c(0, 0, 0.5, 0.5), c(0.5, 0, 0.25, 0.25), c(0.75, 0, 0.25, 0.25), c(0.5, 0.25, 0.25, 0.25), c(0.75, 0.25, 0.25, 0.25), c(0, 0.5, 0.25, 0.5), c(0.25, 0.5, 0.25, 0.5), c(0.5, 0.5, 0.25, 0.5), c(0.75, 0.5, 0.25, 0.5)] },
+      { id: 'l9-focus', cells: [c(0, 0, 0.25, 0.25), c(0.25, 0, 0.5, 0.25), c(0.75, 0, 0.25, 0.25), c(0, 0.25, 0.25, 0.5), c(0.25, 0.25, 0.5, 0.5), c(0.75, 0.25, 0.25, 0.5), c(0, 0.75, 0.25, 0.25), c(0.25, 0.75, 0.5, 0.25), c(0.75, 0.75, 0.25, 0.25)] }
+    ]
+  };
+
+  const RATIOS = [
+    { id: '1:1', w: 1, h: 1 },
+    { id: '4:5', w: 4, h: 5 },
+    { id: '9:16', w: 9, h: 16 },
+    { id: '3:4', w: 3, h: 4 },
+    { id: '4:3', w: 4, h: 3 },
+    { id: '3:2', w: 3, h: 2 },
+    { id: '2:3', w: 2, h: 3 },
+    { id: '16:9', w: 16, h: 9 }
+  ];
+
+  const SWATCHES = [
+    { id: 'white', hex: '#ffffff', key: 'bgWhite' },
+    { id: 'paper', hex: '#f5f3ec', key: 'bgPaper' },
+    { id: 'stone', hex: '#e8e4db', key: 'bgStone' },
+    { id: 'sage', hex: '#dce3dc', key: 'bgSage' },
+    { id: 'slate', hex: '#d6d9dd', key: 'bgSlate' },
+    { id: 'clay', hex: '#eedfd7', key: 'bgClay' },
+    { id: 'charcoal', hex: '#232624', key: 'bgCharcoal' },
+    { id: 'black', hex: '#111111', key: 'bgBlack' }
+  ];
+
+  const EPS = 1e-6;
+
+  function getLayoutsForCount(count) {
+    const clamped = Math.max(2, Math.min(9, Math.floor(count)));
+    return LAYOUTS[clamped] || LAYOUTS[4];
+  }
+
+  function findLayout(count, layoutId) {
+    const list = getLayoutsForCount(count);
+    return list.find(l => l.id === layoutId) || list[0];
+  }
+
+  function getRatioSize(ratioId, longSide) {
+    const ratio = RATIOS.find(r => r.id === ratioId) || RATIOS[0];
+    let width, height;
+    if (ratio.w >= ratio.h) {
+      width = longSide;
+      height = Math.round((longSide * ratio.h) / ratio.w);
+    } else {
+      height = longSide;
+      width = Math.round((longSide * ratio.w) / ratio.h);
+    }
+    // Safety cap for iOS Safari canvas limits (~16.7 MP max, keep comfortably <= 13 MP)
+    const maxArea = 13_000_000;
+    if (width * height > maxArea) {
+      const s = Math.sqrt(maxArea / (width * height));
+      width = Math.floor(width * s);
+      height = Math.floor(height * s);
+    }
+    return { width: Math.max(1, width), height: Math.max(1, height), ratio };
+  }
+
+  // Exact pixel-uniform gap/margin solver.
+  // Outer edges get exactly `marginPx`. Any shared interior edge splits `gapPx` symmetrically (+/- gapPx/2).
+  function solveLayoutRects(layout, width, height, marginPx, gapPx) {
+    const safeMargin = Math.max(0, Math.min(marginPx, Math.min(width, height) * 0.25));
+    const innerW = Math.max(1, width - safeMargin * 2);
+    const innerH = Math.max(1, height - safeMargin * 2);
+    const maxGap = Math.min(gapPx, Math.min(innerW, innerH) * 0.14);
+    const halfGap = Math.max(0, maxGap / 2);
+
+    return layout.cells.map(cell => {
+      const leftInset = cell.x > EPS ? halfGap : 0;
+      const rightInset = cell.x + cell.w < 1 - EPS ? halfGap : 0;
+      const topInset = cell.y > EPS ? halfGap : 0;
+      const bottomInset = cell.y + cell.h < 1 - EPS ? halfGap : 0;
+      const x = safeMargin + cell.x * innerW + leftInset;
+      const y = safeMargin + cell.y * innerH + topInset;
+      const w = Math.max(1, cell.w * innerW - leftInset - rightInset);
+      const h = Math.max(1, cell.h * innerH - topInset - bottomInset);
+      return { x, y, w, h };
+    });
+  }
+
+  // Deterministic cover-crop placement with pan (-1..1), zoom (>=1), and 90-deg rotation.
+  function computeImageDraw(imgW, imgH, cellW, cellH, zoom = 1, panX = 0, panY = 0, rotate = 0, fit = 'cover') {
+    const rot = ((rotate % 360) + 360) % 360;
+    const swapped = rot === 90 || rot === 270;
+    const effW = swapped ? imgH : imgW;
+    const effH = swapped ? imgW : imgH;
+    const safeZoom = Math.max(1, Math.min(3, Number(zoom) || 1));
+    const scaleBase = fit === 'contain'
+      ? Math.min(cellW / effW, cellH / effH)
+      : Math.max(cellW / effW, cellH / effH);
+    const scale = scaleBase * safeZoom;
+    const drawEffW = effW * scale;
+    const drawEffH = effH * scale;
+    const maxShiftX = Math.max(0, (drawEffW - cellW) / 2);
+    const maxShiftY = Math.max(0, (drawEffH - cellH) / 2);
+    const clampedPanX = Math.max(-1, Math.min(1, Number(panX) || 0));
+    const clampedPanY = Math.max(-1, Math.min(1, Number(panY) || 0));
+    const offsetX = clampedPanX * maxShiftX;
+    const offsetY = clampedPanY * maxShiftY;
+    return {
+      rotRad: (rot * Math.PI) / 180,
+      drawW: imgW * scale,
+      drawH: imgH * scale,
+      offsetX,
+      offsetY,
+      maxShiftX,
+      maxShiftY
+    };
+  }
+
+  const api = { LAYOUTS, RATIOS, SWATCHES, getLayoutsForCount, findLayout, getRatioSize, solveLayoutRects, computeImageDraw };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.CollageLayouts = api;
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+</script>
+<script>
+'use strict';
+
+// 9 calm, Kinfolk/Muji-inspired procedural editorial scenes for out-of-the-box preview.
+// Rendered locally on offscreen Canvas 2D: zero external images, zero copyright risk, instant load.
+(function (root) {
+  function seededRandom(seed) {
+    let s = seed % 2147483647;
+    if (s <= 0) s += 2147483646;
+    return () => (s = (s * 16807) % 2147483647) / 2147483647;
+  }
+
+  function addFilmGrain(ctx, w, h, seed, alpha = 0.045) {
+    const rand = seededRandom(seed);
+    const img = ctx.getImageData(0, 0, w, h);
+    const d = img.data;
+    const amp = alpha * 255;
+    for (let i = 0; i < d.length; i += 4) {
+      const n = (rand() - 0.5) * amp;
+      d[i] = Math.max(0, Math.min(255, d[i] + n));
+      d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + n));
+      d[i + 2] = Math.max(0, Math.min(255, d[i + 2] + n));
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+
+  const SCENES = [
+    // 0: Coastal morning horizon
+    (ctx, w, h) => {
+      const sky = ctx.createLinearGradient(0, 0, 0, h * 0.62);
+      sky.addColorStop(0, '#c8d6d8');
+      sky.addColorStop(0.55, '#e8e4da');
+      sky.addColorStop(1, '#f3e7d5');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+      // Soft sun glow
+      const sun = ctx.createRadialGradient(w * 0.66, h * 0.42, w * 0.02, w * 0.66, h * 0.42, w * 0.34);
+      sun.addColorStop(0, 'rgba(255,250,238,0.95)');
+      sun.addColorStop(0.3, 'rgba(248,233,206,0.45)');
+      sun.addColorStop(1, 'rgba(248,233,206,0)');
+      ctx.fillStyle = sun;
+      ctx.fillRect(0, 0, w, h * 0.68);
+      // Sea
+      const sea = ctx.createLinearGradient(0, h * 0.58, 0, h);
+      sea.addColorStop(0, '#9eb2b4');
+      sea.addColorStop(0.45, '#7e969a');
+      sea.addColorStop(1, '#5d7479');
+      ctx.fillStyle = sea;
+      ctx.fillRect(0, h * 0.58, w, h * 0.42);
+      // Shimmer lines
+      ctx.fillStyle = 'rgba(250,245,235,0.22)';
+      for (let i = 0; i < 18; i++) {
+        const y = h * (0.60 + i * 0.018);
+        const rw = w * (0.28 - i * 0.008);
+        ctx.fillRect(w * 0.66 - rw / 2 + Math.sin(i * 1.9) * 14, y, rw, 2 + (i % 3));
+      }
+      // Subtle foreground sand dune curve
+      ctx.fillStyle = '#ddd3c4';
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.90);
+      ctx.quadraticCurveTo(w * 0.42, h * 0.84, w, h * 0.95);
+      ctx.lineTo(w, h);
+      ctx.lineTo(0, h);
+      ctx.closePath();
+      ctx.fill();
+    },
+    // 1: Sunlit plaster arch & shadow
+    (ctx, w, h) => {
+      ctx.fillStyle = '#e9dfd1';
+      ctx.fillRect(0, 0, w, h);
+      // Inner recessed wall
+      ctx.fillStyle = '#c9b49c';
+      ctx.beginPath();
+      ctx.roundRect(w * 0.22, h * 0.16, w * 0.56, h * 0.84, [w * 0.28, w * 0.28, 0, 0]);
+      ctx.fill();
+      // Deep shadow interior
+      const inner = ctx.createLinearGradient(w * 0.22, h * 0.16, w * 0.78, h * 0.9);
+      inner.addColorStop(0, '#a38971');
+      inner.addColorStop(0.55, '#c9b39a');
+      inner.addColorStop(1, '#dfd1be');
+      ctx.fillStyle = inner;
+      ctx.beginPath();
+      ctx.roundRect(w * 0.28, h * 0.20, w * 0.50, h * 0.80, [w * 0.25, w * 0.25, 0, 0]);
+      ctx.fill();
+      // Diagonal sunlight slice
+      ctx.fillStyle = 'rgba(255,249,238,0.48)';
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.52);
+      ctx.lineTo(w * 0.72, h * 0.14);
+      ctx.lineTo(w, h * 0.26);
+      ctx.lineTo(w * 0.36, h);
+      ctx.lineTo(0, h);
+      ctx.closePath();
+      ctx.fill();
+      // Minimal ceramic vase silhouette
+      ctx.fillStyle = '#efe8dd';
+      ctx.beginPath();
+      ctx.ellipse(w * 0.52, h * 0.79, w * 0.10, h * 0.13, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(w * 0.485, h * 0.62, w * 0.07, h * 0.08);
+      // Dried stem
+      ctx.strokeStyle = '#6c5a48';
+      ctx.lineWidth = Math.max(2, w * 0.006);
+      ctx.beginPath();
+      ctx.moveTo(w * 0.52, h * 0.62);
+      ctx.quadraticCurveTo(w * 0.47, h * 0.48, w * 0.60, h * 0.36);
+      ctx.stroke();
+      // Plinth
+      ctx.fillStyle = '#d8cbb8';
+      ctx.fillRect(0, h * 0.88, w, h * 0.12);
+    },
+    // 2: Misty mountain layers
+    (ctx, w, h) => {
+      const sky = ctx.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, '#cfd8d4');
+      sky.addColorStop(0.5, '#e8ebe6');
+      sky.addColorStop(1, '#dfe3dd');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+      const layers = [
+        { y: 0.42, c: '#aebcb5', amp: 0.10, freq: 2.3, ph: 0.5 },
+        { y: 0.55, c: '#869c92', amp: 0.11, freq: 1.9, ph: 1.8 },
+        { y: 0.68, c: '#5a7368', amp: 0.09, freq: 2.6, ph: 3.1 },
+        { y: 0.81, c: '#344c42', amp: 0.07, freq: 1.7, ph: 4.4 }
+      ];
+      for (const l of layers) {
+        ctx.fillStyle = l.c;
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        for (let x = 0; x <= w; x += w / 48) {
+          const t = x / w;
+          const yy = h * (l.y + Math.sin(t * Math.PI * l.freq + l.ph) * l.amp + Math.cos(t * Math.PI * 4.2 + l.ph) * l.amp * 0.25);
+          ctx.lineTo(x, yy);
+        }
+        ctx.lineTo(w, h);
+        ctx.closePath();
+        ctx.fill();
+        // Mist ribbon
+        const mist = ctx.createLinearGradient(0, h * (l.y - 0.06), 0, h * (l.y + 0.14));
+        mist.addColorStop(0, 'rgba(235,239,235,0)');
+        mist.addColorStop(0.5, 'rgba(235,239,235,0.28)');
+        mist.addColorStop(1, 'rgba(235,239,235,0)');
+        ctx.fillStyle = mist;
+        ctx.fillRect(0, h * (l.y - 0.06), w, h * 0.20);
+      }
+    },
+    // 3: Botanical shadow on warm linen
+    (ctx, w, h) => {
+      const bg = ctx.createLinearGradient(0, 0, w, h);
+      bg.addColorStop(0, '#f3efe6');
+      bg.addColorStop(1, '#ded7c8');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+      // Window frame shadow
+      ctx.fillStyle = 'rgba(72,64,52,0.10)';
+      ctx.save();
+      ctx.translate(w * 0.5, h * 0.5);
+      ctx.rotate(-0.18);
+      ctx.fillRect(-w * 0.8, -h * 0.06, w * 1.6, h * 0.07);
+      ctx.fillRect(-w * 0.12, -h * 0.8, w * 0.06, h * 1.6);
+      ctx.restore();
+      // Botanical leaf shadows
+      ctx.fillStyle = 'rgba(66,76,62,0.32)';
+      const leaves = [
+        [0.34, 0.36, 0.17, 0.055, -0.6],
+        [0.48, 0.28, 0.16, 0.052, -0.25],
+        [0.24, 0.52, 0.18, 0.056, -0.95],
+        [0.54, 0.44, 0.15, 0.05, 0.25],
+        [0.38, 0.62, 0.16, 0.052, -0.4],
+        [0.64, 0.58, 0.15, 0.048, 0.48]
+      ];
+      ctx.strokeStyle = 'rgba(66,76,62,0.28)';
+      ctx.lineWidth = Math.max(3, w * 0.008);
+      ctx.beginPath();
+      ctx.moveTo(w * 0.05, h * 0.92);
+      ctx.quadraticCurveTo(w * 0.36, h * 0.56, w * 0.72, h * 0.22);
+      ctx.stroke();
+      for (const [lx, ly, rx, ry, rot] of leaves) {
+        ctx.save();
+        ctx.translate(w * lx, h * ly);
+        ctx.rotate(rot);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, w * rx, h * ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    },
+    // 4: Terracotta dusk dune
+    (ctx, w, h) => {
+      const sky = ctx.createLinearGradient(0, 0, 0, h * 0.6);
+      sky.addColorStop(0, '#c8b4ab');
+      sky.addColorStop(1, '#f0d7c4');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+      // Pale moon
+      ctx.fillStyle = '#faf2e8';
+      ctx.beginPath();
+      ctx.arc(w * 0.3, h * 0.26, w * 0.075, 0, Math.PI * 2);
+      ctx.fill();
+      // Back dune
+      ctx.fillStyle = '#cfa084';
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.62);
+      ctx.quadraticCurveTo(w * 0.36, h * 0.44, w * 0.72, h * 0.60);
+      ctx.quadraticCurveTo(w * 0.88, h * 0.67, w, h * 0.58);
+      ctx.lineTo(w, h);
+      ctx.lineTo(0, h);
+      ctx.closePath();
+      ctx.fill();
+      // Front dune
+      ctx.fillStyle = '#b1795e';
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.76);
+      ctx.quadraticCurveTo(w * 0.54, h * 0.62, w, h * 0.78);
+      ctx.lineTo(w, h);
+      ctx.lineTo(0, h);
+      ctx.closePath();
+      ctx.fill();
+    },
+    // 5: Concrete gallery skylight
+    (ctx, w, h) => {
+      const wall = ctx.createLinearGradient(0, 0, w, h);
+      wall.addColorStop(0, '#d8dad7');
+      wall.addColorStop(1, '#adb2ae');
+      ctx.fillStyle = wall;
+      ctx.fillRect(0, 0, w, h);
+      // Right shadow plane
+      ctx.fillStyle = '#8b928f';
+      ctx.beginPath();
+      ctx.moveTo(w * 0.62, 0);
+      ctx.lineTo(w, 0);
+      ctx.lineTo(w, h);
+      ctx.lineTo(w * 0.62, h * 0.78);
+      ctx.closePath();
+      ctx.fill();
+      // Floor
+      ctx.fillStyle = '#bfc4c0';
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.78);
+      ctx.lineTo(w * 0.62, h * 0.78);
+      ctx.lineTo(w, h);
+      ctx.lineTo(0, h);
+      ctx.closePath();
+      ctx.fill();
+      // Light rectangle
+      ctx.fillStyle = 'rgba(255,253,246,0.68)';
+      ctx.beginPath();
+      ctx.moveTo(w * 0.16, h * 0.22);
+      ctx.lineTo(w * 0.44, h * 0.22);
+      ctx.lineTo(w * 0.44, h * 0.64);
+      ctx.lineTo(w * 0.16, h * 0.64);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,253,246,0.28)';
+      ctx.beginPath();
+      ctx.moveTo(w * 0.16, h * 0.64);
+      ctx.lineTo(w * 0.44, h * 0.64);
+      ctx.lineTo(w * 0.54, h * 0.96);
+      ctx.lineTo(w * 0.12, h * 0.96);
+      ctx.closePath();
+      ctx.fill();
+    },
+    // 6: Sage forest canopy fog
+    (ctx, w, h) => {
+      const bg = ctx.createLinearGradient(0, 0, 0, h);
+      bg.addColorStop(0, '#dae1da');
+      bg.addColorStop(0.55, '#b8c6b8');
+      bg.addColorStop(1, '#7a917d');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+      const rand = seededRandom(71);
+      for (let i = 0; i < 14; i++) {
+        const x = rand() * w;
+        const tw = w * (0.015 + rand() * 0.025);
+        const depth = i / 14;
+        ctx.fillStyle = `rgba(${Math.round(92 - depth * 45)}, ${Math.round(108 - depth * 48)}, ${Math.round(92 - depth * 42)}, ${0.22 + depth * 0.5})`;
+        ctx.fillRect(x - tw / 2, 0, tw, h);
+      }
+      // Low fog wash
+      const fog = ctx.createLinearGradient(0, h * 0.45, 0, h);
+      fog.addColorStop(0, 'rgba(232,238,232,0)');
+      fog.addColorStop(0.55, 'rgba(232,238,232,0.52)');
+      fog.addColorStop(1, 'rgba(232,238,232,0.12)');
+      ctx.fillStyle = fog;
+      ctx.fillRect(0, h * 0.45, w, h * 0.55);
+    },
+    // 7: Calm indigo twilight lake
+    (ctx, w, h) => {
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, '#506074');
+      g.addColorStop(0.45, '#9eaab8');
+      g.addColorStop(0.56, '#e0d2c9');
+      g.addColorStop(0.57, '#8f9cac');
+      g.addColorStop(1, '#394758');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+      // Distant headland
+      ctx.fillStyle = '#4c5968';
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.565);
+      ctx.quadraticCurveTo(w * 0.24, h * 0.51, w * 0.52, h * 0.565);
+      ctx.closePath();
+      ctx.fill();
+      // Reflected reflection
+      ctx.fillStyle = 'rgba(76,89,104,0.35)';
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.57);
+      ctx.quadraticCurveTo(w * 0.24, h * 0.625, w * 0.52, h * 0.57);
+      ctx.closePath();
+      ctx.fill();
+    },
+    // 8: Minimalist pebble composition
+    (ctx, w, h) => {
+      const bg = ctx.createLinearGradient(0, 0, 0, h);
+      bg.addColorStop(0, '#eae6dc');
+      bg.addColorStop(1, '#d3cec2');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+      const stones = [
+        [0.50, 0.72, 0.22, 0.11, '#8f8b81'],
+        [0.48, 0.56, 0.16, 0.082, '#aba69b'],
+        [0.51, 0.43, 0.105, 0.056, '#c8c3b8'],
+        [0.50, 0.34, 0.062, 0.036, '#e2ddd2']
+      ];
+      // Soft ground shadow
+      ctx.fillStyle = 'rgba(60,55,46,0.18)';
+      ctx.beginPath();
+      ctx.ellipse(w * 0.57, h * 0.80, w * 0.24, h * 0.045, 0.05, 0, Math.PI * 2);
+      ctx.fill();
+      for (const [cx, cy, rx, ry, col] of stones) {
+        const sg = ctx.createRadialGradient(w * (cx - rx * 0.3), h * (cy - ry * 0.3), w * 0.01, w * cx, h * cy, w * rx);
+        sg.addColorStop(0, '#f7f5f0');
+        sg.addColorStop(0.28, col);
+        sg.addColorStop(1, '#58554e');
+        ctx.fillStyle = sg;
+        ctx.beginPath();
+        ctx.ellipse(w * cx, h * cy, w * rx, h * ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  ];
+
+  const cache = new Map();
+  function createSampleCanvas(index, size = 720) {
+    const idx = ((index % SCENES.length) + SCENES.length) % SCENES.length;
+    const key = idx + ':' + size;
+    if (cache.has(key)) return cache.get(key);
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    SCENES[idx](ctx, size, size);
+    addFilmGrain(ctx, size, size, 100 + idx * 37, 0.04);
+    cache.set(key, canvas);
+    return canvas;
+  }
+
+  root.CollageSamples = {
+    count: SCENES.length,
+    createSampleCanvas
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+</script>
+<script>
+'use strict';
+
+(() => {
+  const el = id => document.getElementById(id);
+  const { RATIOS, SWATCHES, getLayoutsForCount, findLayout, getRatioSize, solveLayoutRects, computeImageDraw } = globalThis.CollageLayouts;
+  const { createSampleCanvas } = globalThis.CollageSamples;
+
+  const LANG_KEY = 'collage-grid.language';
+  const SETTINGS_KEY = 'collage-grid.settings';
+  const SETTINGS_VERSION = 1;
+  const PREVIEW_LONG_SIDE = 1200;
+  const MAX_IMPORT_EDGE = 1800;
+  const MIN_PHOTOS = 2;
+  const MAX_PHOTOS = 9;
+  const MAX_UNDO = 15;
+
+  const DEFAULT_STYLE = Object.freeze({
+    ratio: '1:1',
+    gap: 16,
+    margin: 24,
+    radius: 14,
+    bg: '#f5f3ec',
+    shadow: false,
+    exportFormat: 'image/png',
+    exportScale: 2400
+  });
+
+  const canvas = el('collageCanvas');
+  const ctx = canvas.getContext('2d');
+  const languageSelect = el('language');
+  const dialog = document.querySelector('dialog');
+  const toast = el('toast');
+  const toastText = el('toastText');
+  const toastUndo = el('toastUndo');
+
+  let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+  try { choice ||= matchLanguage(localStorage.getItem(LANG_KEY)); } catch {}
+
+  let state = {
+    ...DEFAULT_STYLE,
+    layoutId: 'l4-grid',
+    photos: [],
+    selectedIndex: -1,
+    swapSourceIndex: -1,
+    activeTab: 'layout'
+  };
+
+  let undoStack = [];
+  let nextPhotoId = 1;
+  let toastTimer = 0;
+  let toastUndoAction = null;
+  let currentRects = [];
+  let renderQueued = false;
+  let dragState = null;
+
+  // Helpers
+  function currentLang() {
+    return choice || detectLanguage(navigator.languages, navigator.language);
+  }
+  function t(key, vars) {
+    const dict = messages[currentLang()] || messages.en;
+    let str = dict[key] ?? messages.en[key] ?? key;
+    if (vars) {
+      for (const [k, v] of Object.entries(vars)) str = str.replaceAll('{' + k + '}', String(v));
+    }
+    return str;
+  }
+  function clamp(val, min, max, fallback) {
+    const n = Number(val);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.max(min, Math.min(max, n));
+  }
+  function validHex(hex) {
+    if (typeof hex !== 'string') return null;
+    const raw = hex.trim().replace(/^#/, '');
+    if (/^[0-9a-f]{6}$/i.test(raw)) return '#' + raw.toLowerCase();
+    return null;
+  }
+  function isExportFormat(fmt) {
+    return fmt === 'image/png' || fmt === 'image/jpeg' || fmt === 'image/webp';
+  }
+  function formatExt(fmt) {
+    if (fmt === 'image/jpeg') return 'jpg';
+    if (fmt === 'image/webp') return 'webp';
+    return 'png';
+  }
+  function formatLabel(fmt) {
+    return formatExt(fmt).toUpperCase();
+  }
+
+  // Tell site.js not to force-reload over user-loaded photos.
+  globalThis.collageCanUpdate = () => state.photos.every(p => p.isSample);
+
+  // Toast (Top Layer popover="manual", R098)
+  function hideToast() {
+    clearTimeout(toastTimer);
+    toastUndoAction = null;
+    toast.classList.remove('show', 'interactive');
+    toastUndo.hidden = true;
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }
+  function showToast(message, options = {}) {
+    if (!toast) return;
+    const { duration = 2000, onUndo = null } = options;
+    clearTimeout(toastTimer);
+    toastText.textContent = String(message ?? '');
+    toastUndoAction = typeof onUndo === 'function' ? onUndo : null;
+    toastUndo.hidden = !toastUndoAction;
+    toast.classList.toggle('interactive', Boolean(toastUndoAction));
+    if (typeof toast.showPopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+      try { toast.showPopover(); } catch {}
+    }
+    toast.classList.add('show');
+    toastTimer = setTimeout(hideToast, toastUndoAction ? Math.max(duration, 4800) : duration);
+  }
+  toastUndo.onclick = () => {
+    const fn = toastUndoAction;
+    hideToast();
+    if (fn) fn();
+  };
+
+  // Safe Persistence
+  function loadSettings() {
+    try {
+      const raw = localStorage.getItem(SETTINGS_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return;
+      if (RATIOS.some(r => r.id === parsed.ratio)) state.ratio = parsed.ratio;
+      state.gap = Math.round(clamp(parsed.gap, 0, 64, DEFAULT_STYLE.gap));
+      state.margin = Math.round(clamp(parsed.margin, 0, 96, DEFAULT_STYLE.margin));
+      state.radius = Math.round(clamp(parsed.radius, 0, 64, DEFAULT_STYLE.radius));
+      if (parsed.bg === 'transparent') state.bg = 'transparent';
+      else if (validHex(parsed.bg)) state.bg = validHex(parsed.bg);
+      state.shadow = Boolean(parsed.shadow);
+      if (isExportFormat(parsed.exportFormat)) state.exportFormat = parsed.exportFormat;
+      if ([1200, 2400, 3600].includes(Number(parsed.exportScale))) state.exportScale = Number(parsed.exportScale);
+      if (typeof parsed.layoutId === 'string' && /^l[2-9]-[a-z0-9-]+$/.test(parsed.layoutId)) {
+        state.layoutId = parsed.layoutId;
+      }
+    } catch { /* Ignore corrupt storage */ }
+  }
+  function saveSettings() {
+    try {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+        schemaVersion: SETTINGS_VERSION,
+        ratio: state.ratio,
+        gap: state.gap,
+        margin: state.margin,
+        radius: state.radius,
+        bg: state.bg,
+        shadow: state.shadow,
+        exportFormat: state.exportFormat,
+        exportScale: state.exportScale,
+        layoutId: state.layoutId
+      }));
+    } catch { /* Private mode or quota full */ }
+  }
+
+  function applyHashPreset() {
+    const hash = location.hash ? location.hash.slice(1) : '';
+    if (!hash) return;
+    const params = new URLSearchParams(hash);
+    const ratio = params.get('ratio');
+    if (ratio && RATIOS.some(r => r.id === ratio)) state.ratio = ratio;
+    if (params.has('gap')) state.gap = Math.round(clamp(params.get('gap'), 0, 64, state.gap));
+    if (params.has('margin')) state.margin = Math.round(clamp(params.get('margin'), 0, 96, state.margin));
+    if (params.has('radius')) state.radius = Math.round(clamp(params.get('radius'), 0, 64, state.radius));
+    const bg = params.get('bg');
+    if (bg === 'transparent') state.bg = 'transparent';
+    else if (validHex(bg)) state.bg = validHex(bg);
+    if (params.has('shadow')) state.shadow = params.get('shadow') === '1';
+    const layout = params.get('layout');
+    if (layout && /^l[2-9]-[a-z0-9-]+$/.test(layout)) state.layoutId = layout;
+  }
+
+  function buildShareURL() {
+    const bgVal = state.bg === 'transparent' ? 'transparent' : state.bg.replace('#', '');
+    const layout = findLayout(state.photos.length, state.layoutId);
+    const params = new URLSearchParams({
+      ratio: state.ratio,
+      layout: layout.id,
+      gap: String(state.gap),
+      margin: String(state.margin),
+      radius: String(state.radius),
+      bg: bgVal,
+      shadow: state.shadow ? '1' : '0'
+    });
+    const base = location.protocol === 'file:'
+      ? 'https://peterkuo.github.io/collage-grid/'
+      : location.origin + location.pathname;
+    return base + '#' + params.toString();
+  }
+
+  // Undo snapshots (keep lightweight refs to photo sources)
+  function snapshotState() {
+    return {
+      layoutId: state.layoutId,
+      ratio: state.ratio,
+      gap: state.gap,
+      margin: state.margin,
+      radius: state.radius,
+      bg: state.bg,
+      shadow: state.shadow,
+      photos: state.photos.map(p => ({ ...p })),
+      selectedIndex: state.selectedIndex
+    };
+  }
+  function pushUndo() {
+    undoStack.push(snapshotState());
+    if (undoStack.length > MAX_UNDO) undoStack.shift();
+    el('undoBtn').disabled = undoStack.length === 0;
+  }
+  function undo() {
+    const prev = undoStack.pop();
+    if (!prev) return;
+    state.layoutId = prev.layoutId;
+    state.ratio = prev.ratio;
+    state.gap = prev.gap;
+    state.margin = prev.margin;
+    state.radius = prev.radius;
+    state.bg = prev.bg;
+    state.shadow = prev.shadow;
+    state.photos = prev.photos;
+    state.selectedIndex = Math.min(prev.selectedIndex, state.photos.length - 1);
+    state.swapSourceIndex = -1;
+    el('undoBtn').disabled = undoStack.length === 0;
+    syncAllUI();
+    scheduleRender();
+    saveSettings();
+    showToast(t('toastUndone'));
+  }
+
+  // Sample & image loading
+  function makeSamplePhoto(index) {
+    const sampleCanvas = createSampleCanvas(index, 720);
+    return {
+      id: nextPhotoId++,
+      source: sampleCanvas,
+      width: sampleCanvas.width,
+      height: sampleCanvas.height,
+      isSample: true,
+      sampleIndex: index,
+      zoom: 1,
+      panX: 0,
+      panY: 0,
+      rotate: 0,
+      flipX: false
+    };
+  }
+  function loadSampleSet(count, recordUndo = true) {
+    const n = Math.max(MIN_PHOTOS, Math.min(MAX_PHOTOS, Math.floor(count)));
+    if (recordUndo && state.photos.length) pushUndo();
+    state.photos = Array.from({ length: n }, (_, i) => makeSamplePhoto(i));
+    state.selectedIndex = -1;
+    state.swapSourceIndex = -1;
+    state.layoutId = findLayout(n, state.layoutId).id;
+    el('sampleCount').value = String(n);
+    syncAllUI();
+    scheduleRender();
+    saveSettings();
+  }
+
+  function decodeFileToCanvas(file) {
+    return new Promise((resolve, reject) => {
+      const finish = (img, w, h, cleanup) => {
+        try {
+          const scale = Math.min(1, MAX_IMPORT_EDGE / Math.max(w, h));
+          const tw = Math.max(1, Math.round(w * scale));
+          const th = Math.max(1, Math.round(h * scale));
+          const off = document.createElement('canvas');
+          off.width = tw;
+          off.height = th;
+          const octx = off.getContext('2d');
+          if (!octx) throw Error('Canvas unavailable');
+          octx.drawImage(img, 0, 0, tw, th);
+          cleanup();
+          resolve({
+            id: nextPhotoId++,
+            source: off,
+            width: tw,
+            height: th,
+            isSample: false,
+            zoom: 1,
+            panX: 0,
+            panY: 0,
+            rotate: 0,
+            flipX: false
+          });
+        } catch (err) {
+          cleanup();
+          reject(err);
+        }
+      };
+
+      if (typeof createImageBitmap === 'function') {
+        createImageBitmap(file, { imageOrientation: 'from-image' })
+          .then(bmp => finish(bmp, bmp.width, bmp.height, () => { try { bmp.close(); } catch {} }))
+          .catch(() => fallbackImg());
+      } else {
+        fallbackImg();
+      }
+
+      function fallbackImg() {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => finish(img, img.naturalWidth || img.width, img.naturalHeight || img.height, () => URL.revokeObjectURL(url));
+        img.onerror = () => { URL.revokeObjectURL(url); reject(Error('Decode failed')); };
+        img.setAttribute('src', url);
+      }
+    });
+  }
+
+  async function importFiles(fileList, replaceIdx = -1) {
+    const files = Array.from(fileList || []).filter(f => f && (f.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|avif|heic|heif|bmp)$/i.test(f.name)));
+    if (!files.length) return;
+
+    const decoded = [];
+    let failed = 0;
+    for (const file of files) {
+      if (replaceIdx >= 0 && decoded.length >= 1) break;
+      try {
+        decoded.push(await decodeFileToCanvas(file));
+      } catch {
+        failed++;
+      }
+    }
+    if (!decoded.length) {
+      showToast(t('toastUnsupported'), { duration: 2800 });
+      return;
+    }
+
+    pushUndo();
+    if (replaceIdx >= 0 && replaceIdx < state.photos.length) {
+      state.photos[replaceIdx] = decoded[0];
+      state.selectedIndex = replaceIdx;
+      state.swapSourceIndex = -1;
+      showToast(t('toastReplaced'));
+    } else {
+      const allSamples = state.photos.every(p => p.isSample);
+      if (allSamples && decoded.length >= MIN_PHOTOS) {
+        state.photos = decoded.slice(0, MAX_PHOTOS);
+        state.selectedIndex = -1;
+        showToast(t('toastAdded', { n: state.photos.length }));
+      } else if (allSamples && decoded.length === 1) {
+        const idx = state.selectedIndex >= 0 ? state.selectedIndex : 0;
+        state.photos[idx] = decoded[0];
+        state.selectedIndex = idx;
+        showToast(t('toastDropOneHint'));
+      } else {
+        const room = MAX_PHOTOS - state.photos.length;
+        if (room <= 0) {
+          undoStack.pop();
+          el('undoBtn').disabled = undoStack.length === 0;
+          showToast(t('toastLimit'), { duration: 2600 });
+          return;
+        }
+        const toAdd = decoded.slice(0, room);
+        state.photos = state.photos.concat(toAdd);
+        if (decoded.length > room) showToast(t('toastLimit'), { duration: 2600 });
+        else showToast(t('toastAdded', { n: toAdd.length }));
+      }
+      state.layoutId = findLayout(state.photos.length, state.layoutId).id;
+    }
+    if (failed > 0) showToast(t('toastUnsupported'), { duration: 2800 });
+    syncAllUI();
+    scheduleRender();
+    saveSettings();
+  }
+
+  // Drawing
+  function traceRoundRect(targetCtx, x, y, w, h, r) {
+    const rad = Math.max(0, Math.min(r, w / 2, h / 2));
+    if (rad <= 0.1) {
+      targetCtx.beginPath();
+      targetCtx.rect(x, y, w, h);
+      return;
+    }
+    if (typeof targetCtx.roundRect === 'function') {
+      targetCtx.beginPath();
+      targetCtx.roundRect(x, y, w, h, rad);
+      return;
+    }
+    targetCtx.beginPath();
+    targetCtx.moveTo(x + rad, y);
+    targetCtx.arcTo(x + w, y, x + w, y + h, rad);
+    targetCtx.arcTo(x + w, y + h, x, y + h, rad);
+    targetCtx.arcTo(x, y + h, x, y, rad);
+    targetCtx.arcTo(x, y, x + w, y, rad);
+    targetCtx.closePath();
+  }
+
+  function renderCollage(targetCtx, width, height, includeOverlays) {
+    const scale = Math.max(width, height) / PREVIEW_LONG_SIDE;
+    targetCtx.clearRect(0, 0, width, height);
+    if (state.bg !== 'transparent') {
+      targetCtx.fillStyle = state.bg;
+      targetCtx.fillRect(0, 0, width, height);
+    }
+
+    const layout = findLayout(state.photos.length, state.layoutId);
+    const rects = solveLayoutRects(layout, width, height, state.margin * scale, state.gap * scale);
+    const radiusPx = state.radius * scale;
+
+    for (let i = 0; i < rects.length; i++) {
+      const rect = rects[i];
+      const photo = state.photos[i];
+      if (!photo) continue;
+
+      if (state.shadow) {
+        targetCtx.save();
+        targetCtx.shadowColor = state.bg === '#111111' || state.bg === '#232624'
+          ? 'rgba(0,0,0,0.48)'
+          : 'rgba(28,34,30,0.16)';
+        targetCtx.shadowBlur = 18 * scale;
+        targetCtx.shadowOffsetY = 6 * scale;
+        targetCtx.fillStyle = state.bg === 'transparent' ? '#ffffff' : state.bg;
+        traceRoundRect(targetCtx, rect.x, rect.y, rect.w, rect.h, radiusPx);
+        targetCtx.fill();
+        targetCtx.restore();
+      }
+
+      targetCtx.save();
+      traceRoundRect(targetCtx, rect.x, rect.y, rect.w, rect.h, radiusPx);
+      targetCtx.clip();
+
+      const draw = computeImageDraw(
+        photo.width, photo.height, rect.w, rect.h,
+        photo.zoom, photo.panX, photo.panY, photo.rotate, 'cover'
+      );
+      targetCtx.translate(rect.x + rect.w / 2 + draw.offsetX, rect.y + rect.h / 2 + draw.offsetY);
+      if (photo.flipX) targetCtx.scale(-1, 1);
+      if (draw.rotRad) targetCtx.rotate(draw.rotRad);
+      targetCtx.drawImage(photo.source, -draw.drawW / 2, -draw.drawH / 2, draw.drawW, draw.drawH);
+      targetCtx.restore();
+
+      if (includeOverlays && (i === state.selectedIndex || i === state.swapSourceIndex)) {
+        targetCtx.save();
+        const isSwapOrigin = i === state.swapSourceIndex;
+        targetCtx.strokeStyle = isSwapOrigin ? '#b46a34' : '#345747';
+        targetCtx.lineWidth = Math.max(4, 6 * scale);
+        if (isSwapOrigin) targetCtx.setLineDash([12 * scale, 8 * scale]);
+        traceRoundRect(targetCtx, rect.x, rect.y, rect.w, rect.h, radiusPx);
+        targetCtx.stroke();
+        targetCtx.restore();
+      }
+    }
+    return rects;
+  }
+
+  function renderNow() {
+    renderQueued = false;
+    const { width, height } = getRatioSize(state.ratio, PREVIEW_LONG_SIDE);
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    canvas.classList.toggle('transparent-bg', state.bg === 'transparent');
+    currentRects = renderCollage(ctx, width, height, true);
+  }
+  function scheduleRender() {
+    if (renderQueued) return;
+    renderQueued = true;
+    requestAnimationFrame(renderNow);
+  }
+
+  // Hit testing on preview canvas
+  function hitCell(clientX, clientY) {
+    const bounds = canvas.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return -1;
+    const cx = ((clientX - bounds.left) / bounds.width) * canvas.width;
+    const cy = ((clientY - bounds.top) / bounds.height) * canvas.height;
+    for (let i = 0; i < currentRects.length; i++) {
+      const r = currentRects[i];
+      if (cx >= r.x && cx <= r.x + r.w && cy >= r.y && cy <= r.y + r.h) return i;
+    }
+    return -1;
+  }
+
+  canvas.addEventListener('pointerdown', ev => {
+    if (ev.button !== 0 && ev.pointerType === 'mouse') return;
+    const idx = hitCell(ev.clientX, ev.clientY);
+    if (idx < 0) {
+      state.selectedIndex = -1;
+      state.swapSourceIndex = -1;
+      syncCellToolbar();
+      syncFilmstrip();
+      scheduleRender();
+      return;
+    }
+    if (state.swapSourceIndex >= 0) {
+      if (idx !== state.swapSourceIndex) {
+        pushUndo();
+        const a = state.swapSourceIndex;
+        const tmp = state.photos[a];
+        state.photos[a] = state.photos[idx];
+        state.photos[idx] = tmp;
+        state.selectedIndex = idx;
+        showToast(t('toastSwapped'));
+      }
+      state.swapSourceIndex = -1;
+      syncAllUI();
+      scheduleRender();
+      return;
+    }
+    state.selectedIndex = idx;
+    const p = state.photos[idx];
+    dragState = {
+      pointerId: ev.pointerId,
+      index: idx,
+      startX: ev.clientX,
+      startY: ev.clientY,
+      origPanX: p.panX,
+      origPanY: p.panY,
+      moved: false,
+      pushedUndo: false
+    };
+    canvas.classList.add('dragging');
+    try { canvas.setPointerCapture(ev.pointerId); } catch {}
+    syncCellToolbar();
+    syncFilmstrip();
+    scheduleRender();
+  });
+
+  canvas.addEventListener('pointermove', ev => {
+    if (!dragState || ev.pointerId !== dragState.pointerId) return;
+    const p = state.photos[dragState.index];
+    const r = currentRects[dragState.index];
+    if (!p || !r) return;
+    const dx = ev.clientX - dragState.startX;
+    const dy = ev.clientY - dragState.startY;
+    if (!dragState.moved && Math.hypot(dx, dy) < 3) return;
+    dragState.moved = true;
+    if (!dragState.pushedUndo) {
+      pushUndo();
+      dragState.pushedUndo = true;
+    }
+    const bounds = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / Math.max(1, bounds.width);
+    const scaleY = canvas.height / Math.max(1, bounds.height);
+    const draw = computeImageDraw(p.width, p.height, r.w, r.h, p.zoom, 0, 0, p.rotate, 'cover');
+    if (draw.maxShiftX > 1) {
+      p.panX = clamp(dragState.origPanX + (dx * scaleX) / draw.maxShiftX, -1, 1, p.panX);
+    }
+    if (draw.maxShiftY > 1) {
+      p.panY = clamp(dragState.origPanY + (dy * scaleY) / draw.maxShiftY, -1, 1, p.panY);
+    }
+    scheduleRender();
+  });
+
+  function endDrag(ev) {
+    if (!dragState || (ev && ev.pointerId !== dragState.pointerId)) return;
+    try { canvas.releasePointerCapture(dragState.pointerId); } catch {}
+    dragState = null;
+    canvas.classList.remove('dragging');
+  }
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+
+  canvas.addEventListener('wheel', ev => {
+    const idx = hitCell(ev.clientX, ev.clientY);
+    if (idx < 0) return;
+    ev.preventDefault();
+    state.selectedIndex = idx;
+    const p = state.photos[idx];
+    const step = ev.deltaY < 0 ? 0.1 : -0.1;
+    p.zoom = Math.round(clamp(p.zoom + step, 1, 3, p.zoom) * 10) / 10;
+    syncCellToolbar();
+    scheduleRender();
+  }, { passive: false });
+
+  // Drag-and-drop files onto stage
+  const stageFrame = el('stageFrame');
+  const dropOverlay = el('dropOverlay');
+  let dragDepth = 0;
+  stageFrame.addEventListener('dragenter', ev => {
+    if (!ev.dataTransfer?.types?.includes('Files')) return;
+    ev.preventDefault();
+    dragDepth++;
+    dropOverlay.hidden = false;
+  });
+  stageFrame.addEventListener('dragover', ev => {
+    if (!ev.dataTransfer?.types?.includes('Files')) return;
+    ev.preventDefault();
+  });
+  stageFrame.addEventListener('dragleave', () => {
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0) dropOverlay.hidden = true;
+  });
+  stageFrame.addEventListener('drop', ev => {
+    ev.preventDefault();
+    dragDepth = 0;
+    dropOverlay.hidden = true;
+    const files = ev.dataTransfer?.files;
+    if (files?.length) importFiles(files);
+  });
+
+  // Render Controls
+  function buildRatioStrip() {
+    const strip = el('ratioStrip');
+    strip.replaceChildren();
+    for (const r of RATIOS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ratio-btn';
+      btn.dataset.ratio = r.id;
+      btn.textContent = r.id;
+      btn.setAttribute('aria-pressed', String(state.ratio === r.id));
+      btn.onclick = () => {
+        state.ratio = r.id;
+        syncRatioStrip();
+        syncExportDims();
+        scheduleRender();
+        saveSettings();
+      };
+      strip.append(btn);
+    }
+  }
+  function syncRatioStrip() {
+    for (const btn of el('ratioStrip').querySelectorAll('button')) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.ratio === state.ratio));
+    }
+  }
+
+  function makeLayoutSVG(layout) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 40 30');
+    svg.setAttribute('aria-hidden', 'true');
+    const rects = solveLayoutRects(layout, 40, 30, 1.2, 2);
+    for (const r of rects) {
+      const node = document.createElementNS(ns, 'rect');
+      node.setAttribute('x', r.x.toFixed(2));
+      node.setAttribute('y', r.y.toFixed(2));
+      node.setAttribute('width', r.w.toFixed(2));
+      node.setAttribute('height', r.h.toFixed(2));
+      node.setAttribute('rx', '1.8');
+      svg.append(node);
+    }
+    return svg;
+  }
+
+  function syncLayoutGrid() {
+    const grid = el('layoutGrid');
+    const list = getLayoutsForCount(state.photos.length);
+    const active = findLayout(state.photos.length, state.layoutId);
+    state.layoutId = active.id;
+    grid.replaceChildren();
+    list.forEach((layout, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'layout-btn';
+      btn.setAttribute('aria-label', `${state.photos.length} grid ${i + 1}`);
+      btn.setAttribute('aria-pressed', String(layout.id === active.id));
+      btn.append(makeLayoutSVG(layout));
+      btn.onclick = () => {
+        state.layoutId = layout.id;
+        syncLayoutGrid();
+        scheduleRender();
+        saveSettings();
+      };
+      grid.append(btn);
+    });
+  }
+
+  function buildSwatches() {
+    const strip = el('swatchStrip');
+    strip.replaceChildren();
+    for (const sw of SWATCHES) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'swatch-btn';
+      btn.dataset.hex = sw.hex;
+      btn.style.backgroundColor = sw.hex;
+      btn.setAttribute('aria-label', sw.hex);
+      btn.setAttribute('aria-pressed', String(state.bg === sw.hex));
+      btn.onclick = () => {
+        state.bg = sw.hex;
+        el('bgPicker').value = sw.hex;
+        syncStyleControls();
+        scheduleRender();
+        saveSettings();
+      };
+      strip.append(btn);
+    }
+  }
+
+  function syncFilmstrip() {
+    const strip = el('filmstrip');
+    strip.replaceChildren();
+    state.photos.forEach((photo, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'slot-thumb' +
+        (idx === state.selectedIndex ? ' selected' : '') +
+        (idx === state.swapSourceIndex ? ' swap-source' : '');
+      btn.setAttribute('aria-label', `Photo ${idx + 1}`);
+      const thumb = document.createElement('canvas');
+      thumb.width = 72;
+      thumb.height = 72;
+      const tctx = thumb.getContext('2d');
+      const d = computeImageDraw(photo.width, photo.height, 72, 72, 1, 0, 0, photo.rotate, 'cover');
+      tctx.translate(36, 36);
+      if (photo.flipX) tctx.scale(-1, 1);
+      if (d.rotRad) tctx.rotate(d.rotRad);
+      tctx.drawImage(photo.source, -d.drawW / 2, -d.drawH / 2, d.drawW, d.drawH);
+      const badge = document.createElement('span');
+      badge.className = 'slot-num';
+      badge.textContent = String(idx + 1);
+      btn.append(thumb, badge);
+      btn.onclick = () => {
+        if (state.swapSourceIndex >= 0) {
+          if (idx !== state.swapSourceIndex) {
+            pushUndo();
+            const a = state.swapSourceIndex;
+            const tmp = state.photos[a];
+            state.photos[a] = state.photos[idx];
+            state.photos[idx] = tmp;
+            state.selectedIndex = idx;
+            showToast(t('toastSwapped'));
+          }
+          state.swapSourceIndex = -1;
+          syncAllUI();
+          scheduleRender();
+          return;
+        }
+        state.selectedIndex = state.selectedIndex === idx ? -1 : idx;
+        syncCellToolbar();
+        syncFilmstrip();
+        scheduleRender();
+      };
+      strip.append(btn);
+    });
+    el('photoCount').textContent = `${state.photos.length} / ${MAX_PHOTOS}`;
+    el('addPhotosBtn').disabled = state.photos.length >= MAX_PHOTOS;
+  }
+
+  function syncCellToolbar() {
+    const hasSel = state.selectedIndex >= 0 && state.selectedIndex < state.photos.length;
+    el('stageHint').hidden = hasSel;
+    el('cellActions').hidden = !hasSel;
+    el('swapBanner').hidden = state.swapSourceIndex < 0;
+    if (hasSel) {
+      const p = state.photos[state.selectedIndex];
+      el('cellBadge').textContent = `${state.selectedIndex + 1} / ${state.photos.length}`;
+      el('cellZoomVal').textContent = p.zoom.toFixed(1) + '×';
+      el('cellZoomOut').disabled = p.zoom <= 1;
+      el('cellZoomIn').disabled = p.zoom >= 3;
+      el('cellRemove').disabled = state.photos.length <= MIN_PHOTOS;
+    }
+  }
+
+  function syncStyleControls() {
+    el('gapSlider').value = String(state.gap);
+    el('gapVal').textContent = String(state.gap);
+    el('marginSlider').value = String(state.margin);
+    el('marginVal').textContent = String(state.margin);
+    el('radiusSlider').value = String(state.radius);
+    el('radiusVal').textContent = String(state.radius);
+    for (const btn of el('swatchStrip').querySelectorAll('button')) {
+      btn.setAttribute('aria-pressed', String(state.bg === btn.dataset.hex));
+    }
+    if (state.bg !== 'transparent') el('bgPicker').value = state.bg;
+    el('bgTransparent').setAttribute('aria-pressed', String(state.bg === 'transparent'));
+    el('shadowToggle').setAttribute('aria-pressed', String(state.shadow));
+    el('exportFormat').value = state.exportFormat;
+    el('exportScale').value = String(state.exportScale);
+  }
+
+  function syncExportDims() {
+    const { width, height } = getRatioSize(state.ratio, state.exportScale);
+    el('exportDims').textContent = `${width}×${height}`;
+  }
+
+  function syncAllUI() {
+    syncRatioStrip();
+    syncLayoutGrid();
+    syncFilmstrip();
+    syncCellToolbar();
+    syncStyleControls();
+    syncExportDims();
+    el('undoBtn').disabled = undoStack.length === 0;
+  }
+
+  // Tabs (mobile)
+  const tabs = [
+    ['tabLayout', 'panelLayout', 'layout'],
+    ['tabStyle', 'panelStyle', 'style'],
+    ['tabPhotos', 'panelPhotos', 'photos']
+  ];
+  function setActiveTab(name) {
+    state.activeTab = name;
+    for (const [btnId, panelId, tabName] of tabs) {
+      const active = tabName === name;
+      el(btnId).classList.toggle('active', active);
+      el(btnId).setAttribute('aria-selected', String(active));
+      el(panelId).classList.toggle('active', active);
+    }
+  }
+  for (const [btnId, , tabName] of tabs) {
+    el(btnId).onclick = () => setActiveTab(tabName);
+  }
+
+  // Control event wiring
+  el('addPhotosBtn').onclick = () => el('photoInput').click();
+  el('photoInput').onchange = ev => {
+    importFiles(ev.target.files);
+    ev.target.value = '';
+  };
+  el('replaceInput').onchange = ev => {
+    if (state.selectedIndex >= 0) importFiles(ev.target.files, state.selectedIndex);
+    ev.target.value = '';
+  };
+  el('shuffleBtn').onclick = () => {
+    if (state.photos.length < 2) return;
+    pushUndo();
+    const copy = state.photos.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    // Guarantee visible change on 2-photo shuffle
+    if (copy.every((p, i) => p.id === state.photos[i].id)) copy.reverse();
+    state.photos = copy;
+    state.selectedIndex = -1;
+    state.swapSourceIndex = -1;
+    syncFilmstrip();
+    syncCellToolbar();
+    scheduleRender();
+    showToast(t('toastShuffled'));
+  };
+  el('loadSamplesBtn').onclick = () => {
+    const n = Number(el('sampleCount').value) || 4;
+    const prevUndo = snapshotState();
+    loadSampleSet(n, false);
+    undoStack.push(prevUndo);
+    if (undoStack.length > MAX_UNDO) undoStack.shift();
+    el('undoBtn').disabled = false;
+    showToast(t('toastSampleLoaded', { n }), { duration: 4800, onUndo: undo });
+  };
+  el('sampleCount').onchange = () => {
+    const n = Number(el('sampleCount').value) || 4;
+    if (state.photos.every(p => p.isSample)) {
+      loadSampleSet(n, true);
+      showToast(t('toastSampleLoaded', { n }));
+    }
+  };
+  el('undoBtn').onclick = undo;
+
+  // Cell toolbar actions
+  el('cellReplace').onclick = () => {
+    if (state.selectedIndex >= 0) el('replaceInput').click();
+  };
+  el('cellSwap').onclick = () => {
+    if (state.selectedIndex < 0) return;
+    state.swapSourceIndex = state.swapSourceIndex === state.selectedIndex ? -1 : state.selectedIndex;
+    syncCellToolbar();
+    syncFilmstrip();
+    scheduleRender();
+  };
+  el('swapCancel').onclick = () => {
+    state.swapSourceIndex = -1;
+    syncCellToolbar();
+    syncFilmstrip();
+    scheduleRender();
+  };
+  el('cellRotate').onclick = () => {
+    const p = state.photos[state.selectedIndex];
+    if (!p) return;
+    pushUndo();
+    p.rotate = (p.rotate + 90) % 360;
+    syncFilmstrip();
+    scheduleRender();
+  };
+  el('cellFlip').onclick = () => {
+    const p = state.photos[state.selectedIndex];
+    if (!p) return;
+    pushUndo();
+    p.flipX = !p.flipX;
+    syncFilmstrip();
+    scheduleRender();
+  };
+  el('cellZoomOut').onclick = () => {
+    const p = state.photos[state.selectedIndex];
+    if (!p) return;
+    pushUndo();
+    p.zoom = Math.round(clamp(p.zoom - 0.2, 1, 3, 1) * 10) / 10;
+    syncCellToolbar();
+    scheduleRender();
+  };
+  el('cellZoomIn').onclick = () => {
+    const p = state.photos[state.selectedIndex];
+    if (!p) return;
+    pushUndo();
+    p.zoom = Math.round(clamp(p.zoom + 0.2, 1, 3, 1) * 10) / 10;
+    syncCellToolbar();
+    scheduleRender();
+  };
+  el('cellReset').onclick = () => {
+    const p = state.photos[state.selectedIndex];
+    if (!p) return;
+    pushUndo();
+    p.zoom = 1;
+    p.panX = 0;
+    p.panY = 0;
+    p.rotate = 0;
+    p.flipX = false;
+    syncCellToolbar();
+    syncFilmstrip();
+    scheduleRender();
+  };
+  el('cellRemove').onclick = () => {
+    const idx = state.selectedIndex;
+    if (idx < 0 || state.photos.length <= MIN_PHOTOS) {
+      showToast(t('toastMinPhotos'));
+      return;
+    }
+    pushUndo();
+    state.photos.splice(idx, 1);
+    state.selectedIndex = -1;
+    state.swapSourceIndex = -1;
+    state.layoutId = findLayout(state.photos.length, state.layoutId).id;
+    syncAllUI();
+    scheduleRender();
+    showToast(t('toastRemoved'), { duration: 4800, onUndo: undo });
+  };
+  el('cellDone').onclick = () => {
+    state.selectedIndex = -1;
+    state.swapSourceIndex = -1;
+    syncCellToolbar();
+    syncFilmstrip();
+    scheduleRender();
+  };
+
+  // Style sliders
+  function bindSlider(sliderId, valId, field, min, max) {
+    const slider = el(sliderId);
+    slider.addEventListener('input', () => {
+      state[field] = Math.round(clamp(slider.value, min, max, DEFAULT_STYLE[field]));
+      el(valId).textContent = String(state[field]);
+      scheduleRender();
+    });
+    slider.addEventListener('change', saveSettings);
+  }
+  bindSlider('gapSlider', 'gapVal', 'gap', 0, 64);
+  bindSlider('marginSlider', 'marginVal', 'margin', 0, 96);
+  bindSlider('radiusSlider', 'radiusVal', 'radius', 0, 64);
+
+  el('bgPicker').addEventListener('input', ev => {
+    const hex = validHex(ev.target.value);
+    if (!hex) return;
+    state.bg = hex;
+    syncStyleControls();
+    scheduleRender();
+  });
+  el('bgPicker').addEventListener('change', saveSettings);
+
+  el('bgTransparent').onclick = () => {
+    state.bg = state.bg === 'transparent' ? '#f5f3ec' : 'transparent';
+    if (state.bg === 'transparent' && state.exportFormat === 'image/jpeg') {
+      state.exportFormat = 'image/png';
+      showToast(t('toastPngAuto'));
+    }
+    syncStyleControls();
+    scheduleRender();
+    saveSettings();
+  };
+  el('shadowToggle').onclick = () => {
+    state.shadow = !state.shadow;
+    syncStyleControls();
+    scheduleRender();
+    saveSettings();
+  };
+  el('styleResetBtn').onclick = () => {
+    pushUndo();
+    state.gap = DEFAULT_STYLE.gap;
+    state.margin = DEFAULT_STYLE.margin;
+    state.radius = DEFAULT_STYLE.radius;
+    state.bg = DEFAULT_STYLE.bg;
+    state.shadow = DEFAULT_STYLE.shadow;
+    syncStyleControls();
+    scheduleRender();
+    saveSettings();
+    showToast(t('toastStyleReset'), { duration: 4000, onUndo: undo });
+  };
+  el('exportFormat').onchange = ev => {
+    const fmt = ev.target.value;
+    if (!isExportFormat(fmt)) return;
+    if (fmt === 'image/jpeg' && state.bg === 'transparent') {
+      state.bg = '#ffffff';
+    }
+    state.exportFormat = fmt;
+    syncStyleControls();
+    scheduleRender();
+    saveSettings();
+  };
+  el('exportScale').onchange = ev => {
+    const val = Number(ev.target.value);
+    if (![1200, 2400, 3600].includes(val)) return;
+    state.exportScale = val;
+    syncExportDims();
+    saveSettings();
+  };
+
+  // Export & Share
+  async function renderExportBlob() {
+    let fmt = state.exportFormat;
+    if (fmt === 'image/jpeg' && state.bg === 'transparent') fmt = 'image/png';
+    const { width, height } = getRatioSize(state.ratio, state.exportScale);
+    const out = document.createElement('canvas');
+    out.width = width;
+    out.height = height;
+    const octx = out.getContext('2d');
+    if (!octx) throw Error('Export canvas unavailable');
+    renderCollage(octx, width, height, false);
+    const quality = fmt === 'image/png' ? undefined : 0.92;
+    const blob = await new Promise(resolve => {
+      if (typeof out.toBlob === 'function') out.toBlob(b => resolve(b), fmt, quality);
+      else resolve(null);
+    });
+    if (blob) return { blob, width, height, fmt };
+    const dataUrl = out.toDataURL(fmt, quality);
+    const bin = atob(dataUrl.split(',')[1]);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return { blob: new Blob([arr], { type: fmt }), width, height, fmt };
+  }
+
+  let exporting = false;
+  el('exportBtn').onclick = async () => {
+    if (exporting) return;
+    exporting = true;
+    const btn = el('exportBtn');
+    btn.disabled = true;
+    try {
+      const { blob, width, height, fmt } = await renderExportBlob();
+      const filename = `collage-grid-${width}x${height}.${formatExt(fmt)}`;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.setAttribute('href', url);
+      a.download = filename;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      showToast(t('toastExported', { w: width, h: height, fmt: formatLabel(fmt) }), { duration: 2400 });
+    } catch {
+      showToast(t('toastExportFailed'), { duration: 3000 });
+    } finally {
+      btn.disabled = false;
+      exporting = false;
+    }
+  };
+
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch {}
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.append(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+
+  el('shareBtn').onclick = async () => {
+    const url = buildShareURL();
+    const summary = t('toastShareText', { n: state.photos.length, ratio: state.ratio }) + ' ' + url;
+    try {
+      if (typeof navigator.share === 'function') {
+        const { blob, width, height, fmt } = await renderExportBlob();
+        const file = new File([blob], `collage-grid-${width}x${height}.${formatExt(fmt)}`, { type: fmt });
+        if (navigator.canShare?.({ files: [file] })) {
+          await navigator.share({ title: t('appTitle'), text: summary, files: [file] });
+          return;
+        }
+        await navigator.share({ title: t('appTitle'), text: summary, url });
+        return;
+      }
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+    }
+    await copyText(summary);
+    showToast(t('toastCopiedShare'), { duration: 2600 });
+  };
+
+  // Language setup
+  el('version').textContent = RELEASE;
+  languageSelect.add(new Option('', 'auto'));
+  for (const [code, text] of Object.entries(messages)) languageSelect.add(new Option(text.name, code));
+
+  function translate() {
+    const code = currentLang();
+    const dict = messages[code];
+    document.documentElement.lang = code;
+    document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+    document.title = dict.appTitle || 'Collage Grid';
+    languageSelect.options[0].textContent = dict.auto;
+    languageSelect.value = choice || 'auto';
+    for (const id of ['language', 'help', 'close']) el(id).setAttribute('aria-label', dict[id]);
+    for (const node of document.querySelectorAll('[data-text]')) {
+      const key = node.dataset.text;
+      if (dict[key] !== undefined) node.textContent = dict[key];
+    }
+    const fb = el('feedback');
+    if (fb) {
+      const ver = typeof RELEASE === 'string' ? RELEASE : '';
+      const params = new URLSearchParams({ app: 'collage-grid', v: ver, lang: code });
+      fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+    }
+  }
+  languageSelect.onchange = () => {
+    choice = matchLanguage(languageSelect.value);
+    try {
+      if (choice) localStorage.setItem(LANG_KEY, choice);
+      else localStorage.removeItem(LANG_KEY);
+    } catch {}
+    if (location.protocol !== 'file:') {
+      const url = new URL(location.href);
+      url.searchParams.delete('lang');
+      history.replaceState(null, '', url);
+    }
+    translate();
+  };
+  window.addEventListener('languagechange', () => { if (!choice) translate(); });
+  el('help').onclick = () => dialog.showModal();
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown', ev => {
+    if (dialog.open) return;
+    if (ev.target.tagName === 'INPUT' || ev.target.tagName === 'SELECT') return;
+    const mod = ev.ctrlKey || ev.metaKey;
+    if (mod && ev.key.toLowerCase() === 'z') {
+      ev.preventDefault();
+      undo();
+    } else if (mod && ev.key.toLowerCase() === 'e') {
+      ev.preventDefault();
+      el('exportBtn').click();
+    } else if (ev.key === 'Escape') {
+      if (state.swapSourceIndex >= 0 || state.selectedIndex >= 0) {
+        state.swapSourceIndex = -1;
+        state.selectedIndex = -1;
+        syncCellToolbar();
+        syncFilmstrip();
+        scheduleRender();
+      }
+    } else if (ev.key === '?' && !mod) {
+      dialog.showModal();
+    } else if (state.selectedIndex >= 0 && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(ev.key)) {
+      const p = state.photos[state.selectedIndex];
+      if (!p) return;
+      ev.preventDefault();
+      const step = ev.shiftKey ? 0.2 : 0.08;
+      if (ev.key === 'ArrowLeft') p.panX = clamp(p.panX - step, -1, 1, p.panX);
+      if (ev.key === 'ArrowRight') p.panX = clamp(p.panX + step, -1, 1, p.panX);
+      if (ev.key === 'ArrowUp') p.panY = clamp(p.panY - step, -1, 1, p.panY);
+      if (ev.key === 'ArrowDown') p.panY = clamp(p.panY + step, -1, 1, p.panY);
+      scheduleRender();
+    }
+  });
+
+  // Error escape hatch
+  function showSafeError() {
+    const banner = el('errorBanner');
+    if (banner) banner.hidden = false;
+  }
+  window.addEventListener('error', showSafeError);
+  window.addEventListener('unhandledrejection', showSafeError);
+  el('errorReload').onclick = () => {
+    try { localStorage.removeItem(SETTINGS_KEY); } catch {}
+    el('errorBanner').hidden = true;
+    Object.assign(state, DEFAULT_STYLE);
+    loadSampleSet(4, false);
+  };
+
+  // Init
+  buildRatioStrip();
+  buildSwatches();
+  loadSettings();
+  applyHashPreset();
+  translate();
+  loadSampleSet(4, false);
+  renderNow();
+})();
+</script>
+</body>
+</html>

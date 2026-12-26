@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Collage Grid — minimalist 2–9 photo grid maker with free spacing, corner radius, aspect ratio, background colors, and watermark-free high-res export. Runs 100% locally in your browser.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Collage Grid">
+  <meta property="og:description" content="Arrange 2–9 photos into clean, watermark-free grids with custom margins, spacing, corners, and instant high-res export. Private and offline-ready.">
+  <title>Collage Grid</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./layouts.js"></script>
+  <script defer src="./samples.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <div id="appShell" class="app-shell">
+    <header class="app-header">
+      <div class="brand-group">
+        <h1 class="app-title" data-text="appTitle">Collage Grid</h1>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag" data-text="betaTag">· Beta</small>
+          <small class="author-by">by TaiOne</small>
+        </span>
+      </div>
+      <div class="header-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" class="icon-btn" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="stage-pane" aria-label="Canvas preview">
+        <div id="stageFrame" class="stage-frame">
+          <canvas id="collageCanvas" width="1200" height="1200" aria-label="Collage preview"></canvas>
+          <div id="dropOverlay" class="drop-overlay" hidden>
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 16V4m0 0-4 4m4-4 4 4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+            </svg>
+            <span data-text="dropHint">Drop photos to add</span>
+          </div>
+          <div id="swapBanner" class="swap-banner" hidden>
+            <span data-text="swapPrompt">Tap another photo to swap</span>
+            <button id="swapCancel" type="button" class="mini-pill" data-text="cancel">Cancel</button>
+          </div>
+        </div>
+
+        <div id="cellToolbar" class="cell-toolbar" aria-live="polite">
+          <p id="stageHint" class="stage-hint" data-text="stageHint">Tap a photo to adjust. Drag to reframe. Drop files anywhere.</p>
+          <div id="cellActions" class="cell-actions" hidden>
+            <span id="cellBadge" class="cell-badge" dir="ltr">1 / 4</span>
+            <div class="cell-btn-group">
+              <button id="cellReplace" type="button" class="chip-btn" data-text="replace" aria-label="Replace photo">Replace</button>
+              <button id="cellSwap" type="button" class="chip-btn" data-text="swap" aria-label="Swap photo">Swap</button>
+              <button id="cellRotate" type="button" class="chip-btn icon-only" aria-label="Rotate 90°" title="Rotate 90°">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+              </button>
+              <button id="cellFlip" type="button" class="chip-btn icon-only" aria-label="Flip horizontal" title="Flip horizontal">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18"/><path d="m8 7-5 5 5 5V7z"/><path d="m16 7 5 5-5 5V7z"/></svg>
+              </button>
+              <button id="cellZoomOut" type="button" class="chip-btn icon-only" aria-label="Zoom out">−</button>
+              <span id="cellZoomVal" class="mono-val zoom-val" dir="ltr">1.0×</span>
+              <button id="cellZoomIn" type="button" class="chip-btn icon-only" aria-label="Zoom in">+</button>
+              <button id="cellReset" type="button" class="chip-btn" data-text="fitReset">Fit</button>
+              <button id="cellRemove" type="button" class="chip-btn danger-soft" data-text="remove" aria-label="Remove photo">Remove</button>
+              <button id="cellDone" type="button" class="chip-btn" data-text="done">Done</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="inspector" aria-label="Collage controls">
+        <div class="mobile-tabs" role="tablist" aria-label="Control sections">
+          <button id="tabLayout" type="button" class="tab-btn active" role="tab" aria-selected="true" aria-controls="panelLayout" data-text="tabLayout">Layout</button>
+          <button id="tabStyle" type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panelStyle" data-text="tabStyle">Style</button>
+          <button id="tabPhotos" type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panelPhotos" data-text="tabPhotos">Photos</button>
+        </div>
+
+        <div class="inspector-scroll">
+          <!-- Photos Section -->
+          <section id="panelPhotos" class="ctrl-section" data-tab="photos" aria-labelledby="headingPhotos">
+            <div class="section-head">
+              <h2 id="headingPhotos" data-text="photosHeading">Photos</h2>
+              <span id="photoCount" class="mono-val count-pill" dir="ltr">4 / 9</span>
+            </div>
+            <div class="photo-actions">
+              <button id="addPhotosBtn" type="button" class="tool-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                <span data-text="addPhotos">Add photos</span>
+              </button>
+              <button id="shuffleBtn" type="button" class="tool-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+                <span data-text="shuffle">Shuffle</span>
+              </button>
+            </div>
+            <div id="filmstrip" class="filmstrip" aria-label="Photo slots"></div>
+            <div class="sample-row">
+              <label for="sampleCount" class="inline-label" data-text="trySamples">Samples</label>
+              <select id="sampleCount" class="compact-select" aria-label="Sample photo count">
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4" selected>4</option>
+                <option value="5">5</option>
+                <option value="6">6</option>
+                <option value="7">7</option>
+                <option value="8">8</option>
+                <option value="9">9</option>
+              </select>
+              <button id="loadSamplesBtn" type="button" class="chip-btn" data-text="loadSamples">Load</button>
+              <button id="undoBtn" type="button" class="chip-btn" data-text="undo" disabled>Undo</button>
+            </div>
+            <input id="photoInput" type="file" accept="image/*" multiple hidden>
+            <input id="replaceInput" type="file" accept="image/*" hidden>
+          </section>
+
+          <!-- Layout Section -->
+          <section id="panelLayout" class="ctrl-section active" data-tab="layout" aria-labelledby="headingLayout">
+            <div class="section-head">
+              <h2 id="headingLayout" data-text="layoutHeading">Grid &amp; Ratio</h2>
+            </div>
+            <div id="ratioStrip" class="ratio-strip" role="group" aria-label="Aspect ratio"></div>
+            <div id="layoutGrid" class="layout-grid" role="group" aria-label="Grid layouts"></div>
+          </section>
+
+          <!-- Style Section -->
+          <section id="panelStyle" class="ctrl-section" data-tab="style" aria-labelledby="headingStyle">
+            <div class="section-head">
+              <h2 id="headingStyle" data-text="styleHeading">Spacing &amp; Frame</h2>
+              <button id="styleResetBtn" type="button" class="text-btn" data-text="resetStyle">Reset</button>
+            </div>
+
+            <div class="slider-row">
+              <label for="gapSlider" data-text="gapLabel">Gap</label>
+              <input id="gapSlider" type="range" min="0" max="64" step="1" value="16">
+              <output id="gapVal" class="mono-val" dir="ltr" for="gapSlider">16</output>
+            </div>
+            <div class="slider-row">
+              <label for="marginSlider" data-text="marginLabel">Margin</label>
+              <input id="marginSlider" type="range" min="0" max="96" step="1" value="24">
+              <output id="marginVal" class="mono-val" dir="ltr" for="marginSlider">24</output>
+            </div>
+            <div class="slider-row">
+              <label for="radiusSlider" data-text="radiusLabel">Corners</label>
+              <input id="radiusSlider" type="range" min="0" max="64" step="1" value="14">
+              <output id="radiusVal" class="mono-val" dir="ltr" for="radiusSlider">14</output>
+            </div>
+
+            <div class="bg-block">
+              <span class="sub-label" data-text="bgLabel">Background</span>
+              <div id="swatchStrip" class="swatch-strip" role="group" aria-label="Background color"></div>
+              <div class="bg-extras">
+                <label class="color-pick-btn" for="bgPicker">
+                  <input id="bgPicker" type="color" value="#f5f3ec" aria-label="Custom background color">
+                  <span data-text="customColor">Custom</span>
+                </label>
+                <button id="bgTransparent" type="button" class="chip-btn" aria-pressed="false" data-text="transparent">Transparent</button>
+                <button id="shadowToggle" type="button" class="chip-btn" aria-pressed="false" data-text="softShadow">Shadow</button>
+              </div>
+            </div>
+
+            <div class="export-opts">
+              <div class="opt-pair">
+                <label for="exportFormat" data-text="formatLabel">Format</label>
+                <select id="exportFormat" class="compact-select">
+                  <option value="image/png">PNG</option>
+                  <option value="image/jpeg">JPEG</option>
+                  <option value="image/webp">WebP</option>
+                </select>
+              </div>
+              <div class="opt-pair">
+                <label for="exportScale" data-text="resolutionLabel">Size</label>
+                <select id="exportScale" class="compact-select">
+                  <option value="1200">1× (1200px)</option>
+                  <option value="2400" selected>2× (2400px)</option>
+                  <option value="3600">3× (3600px)</option>
+                </select>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <footer class="export-dock">
+          <button id="shareBtn" type="button" class="secondary-btn" aria-label="Share collage">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+            <span data-text="share">Share</span>
+          </button>
+          <button id="exportBtn" type="button" class="primary-btn">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span data-text="exportBtn">Export</span>
+            <small id="exportDims" class="export-dims" dir="ltr">2400×2400</small>
+          </button>
+        </footer>
+      </aside>
+    </main>
+  </div>
+
+  <div id="errorBanner" class="error-banner" hidden role="alert">
+    <span id="errorText" data-text="errorFallback">Something went wrong. Your browser stayed safe.</span>
+    <button id="errorReload" type="button" class="chip-btn" data-text="resetAll">Reset</button>
+  </div>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" class="icon-btn" aria-label="Close">×</button>
+    </form>
+
+    <div class="help-body">
+      <p data-text="helpOverview"></p>
+      <p data-text="helpEdit"></p>
+      <p data-text="helpPrivacy"></p>
+      <p data-text="helpShortcuts"></p>
+    </div>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="collage-grid.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="otherApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="otherApps">Explore more apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=collage-grid&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastUndo" type="button" class="toast-undo" data-text="undo" hidden>Undo</button>
+  </div>
+</body>
+</html>
