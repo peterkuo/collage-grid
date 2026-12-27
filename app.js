@@ -59,7 +59,7 @@
   }
   function t(key, vars) {
     const dict = messages[currentLang()] || messages.en;
-    let str = dict[key] ?? messages.en[key] ?? key;
+    let str = dict[key] ?? messages.en[key] ?? '';
     if (vars) {
       for (const [k, v] of Object.entries(vars)) str = str.replaceAll('{' + k + '}', String(v));
     }

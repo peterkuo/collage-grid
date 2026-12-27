@@ -81,3 +81,9 @@ node tools/preview.mjs
 - **正式網址**：https://peterkuo.github.io/collage-grid/
 - **發布版號**：v001
 - **公關佇列**：已透過 `publish-app.mjs collage-grid --sync --queue` 投遞至 `webApps` 待合批收錄。
+
+## Wave 2 修繕紀錄（v002，2026-12-27）
+- 修復桌機右側 `.inspector-scroll` 內容超出首屏導致 `.export-dock` 遮蔽 `#swatchStrip` 與 `.bg-extras`：最佳化桌機 (`min-width: 861px`) 欄位間距與控件高度並補 `scroll-padding-bottom`，使 8 顆色票、透明/陰影與匯出格式/尺寸全數露出（`swOk: 8/8`, `exportOpts.bottom: 715 < dock.top: 728`）。
+- 補齊 `#toast:not(:popover-open) { display: none; }` 修復 R098/R154 `popover-overrides-hidden` ERROR。
+- 將 `#language` 收進「？」說明彈窗頂端（R100/R127），修正 `t()` fallback 避免暴露 raw key（R095）。
+- 驗收：`tools/prepare-preview.mjs`（v002＋`offline.html`）、`tools/verify.mjs`（21/21 PASS）、`stability-lint.mjs collage-grid`（0 error / 0 warn）、`stability-smoke.mjs collage-grid`（8/8 gates PASS）。
